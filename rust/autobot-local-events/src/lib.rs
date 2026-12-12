@@ -3,10 +3,11 @@ use rusqlite::{Connection, params};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::time::{SystemTime, UNIX_EPOCH};
 #[cfg(unix)]
 use std::{fs, fs::OpenOptions, os::unix::fs::OpenOptionsExt, os::unix::fs::PermissionsExt};
 
-const SCHEMA_VERSION: i64 = 1;
+const SCHEMA_VERSION: i64 = 2;
 const MAX_PAGE: usize = 500;
 const MAX_EVENT_BYTES: usize = 1024 * 1024;
 
@@ -221,6 +222,7 @@ impl LocalEventStore {
                    signal_type TEXT,
                    source TEXT NOT NULL,
                    observed_ms INTEGER NOT NULL,
+                   received_ms INTEGER,
                    request_id TEXT, trace_id TEXT, span_id TEXT,
                    actor_user TEXT, src_ip TEXT, dst_ip TEXT, device_host TEXT,
                    body TEXT NOT NULL
@@ -236,7 +238,13 @@ impl LocalEventStore {
                  CREATE INDEX events_device_host ON events(device_host, seq);
                  CREATE TABLE counters (id INTEGER PRIMARY KEY CHECK (id = 1), rejected_total INTEGER NOT NULL);
                  INSERT INTO counters (id, rejected_total) VALUES (1, 0);
-                 PRAGMA user_version = 1;
+                 PRAGMA user_version = 2;
+                 COMMIT;",
+            )?,
+            1 => connection.execute_batch(
+                "BEGIN;
+                 ALTER TABLE events ADD COLUMN received_ms INTEGER;
+                 PRAGMA user_version = 2;
                  COMMIT;",
             )?,
             SCHEMA_VERSION => {}
@@ -247,6 +255,12 @@ impl LocalEventStore {
 
     pub fn append(&mut self, events: &[Value]) -> Result<IngestResult, StoreError> {
         let transaction = self.connection.transaction()?;
+        let received_ms = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|_| StoreError::Invalid("system clock precedes Unix epoch".into()))?
+            .as_millis();
+        let received_ms = i64::try_from(received_ms)
+            .map_err(|_| StoreError::Invalid("system clock is out of range".into()))?;
         let mut result = IngestResult {
             accepted: 0,
             rejected: 0,
@@ -254,9 +268,9 @@ impl LocalEventStore {
         {
             let mut insert = transaction.prepare_cached(
                 "INSERT OR IGNORE INTO events (
-                    event_id, event_type, signal_type, source, observed_ms,
+                    event_id, event_type, signal_type, source, observed_ms, received_ms,
                     request_id, trace_id, span_id, actor_user, src_ip, dst_ip, device_host, body
-                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
             )?;
             for event in events {
                 let Some(fields) = index_fields(event) else {
@@ -274,6 +288,7 @@ impl LocalEventStore {
                     fields.signal_type,
                     fields.source,
                     fields.observed_ms,
+                    received_ms,
                     fields.request_id,
                     fields.trace_id,
                     fields.span_id,
@@ -396,30 +411,31 @@ impl LocalEventStore {
     pub fn sources(&self, limit: usize) -> Result<Vec<SourceInfo>, StoreError> {
         let fetch = checked_limit(limit)? - 1;
         let mut statement = self.connection.prepare(
-            "SELECT source, COUNT(*), MAX(seq), MAX(observed_ms)
+            "SELECT source, COUNT(*), MAX(seq)
              FROM events GROUP BY source ORDER BY COUNT(*) DESC, source ASC LIMIT ?1",
         )?;
         let rows = statement.query_map(params![fetch], |row| {
             let source: String = row.get(0)?;
             let count: i64 = row.get(1)?;
             let seq: i64 = row.get(2)?;
-            let observed_ms: i64 = row.get(3)?;
-            Ok((source, count, seq, observed_ms))
+            Ok((source, count, seq))
         })?;
         let mut sources = Vec::new();
         for row in rows {
-            let (source, count, seq, observed_ms) = row?;
-            let signal_type = self.connection.query_row(
-                "SELECT signal_type FROM events WHERE source = ?1 ORDER BY seq DESC LIMIT 1",
-                params![source],
-                |row| row.get(0),
-            )?;
+            let (source, count, seq) = row?;
+            let (signal_type, received_ms): (Option<String>, Option<i64>) =
+                self.connection.query_row(
+                    "SELECT signal_type, received_ms FROM events WHERE seq = ?1",
+                    params![seq],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )?;
             sources.push(SourceInfo {
                 source,
                 signal_type,
                 events_retained: count,
                 latest_seq: seq,
-                last_received_at: DateTime::<Utc>::from_timestamp_millis(observed_ms)
+                last_received_at: received_ms
+                    .and_then(DateTime::<Utc>::from_timestamp_millis)
                     .map(|time| time.to_rfc3339_opts(SecondsFormat::Millis, true)),
             });
         }
@@ -460,7 +476,9 @@ impl LocalEventStore {
 #[cfg(test)]
 mod tests {
     use super::{IngestResult, LocalEventStore, StoreError};
+    use chrono::DateTime;
     use serde_json::{Value, json};
+    use std::time::{SystemTime, UNIX_EPOCH};
 
     fn event(id: &str, source: &str, observed_at: &str) -> Value {
         json!({
@@ -571,12 +589,62 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("events.sqlite3");
         let connection = rusqlite::Connection::open(&path).unwrap();
-        connection.pragma_update(None, "user_version", 2).unwrap();
+        connection.pragma_update(None, "user_version", 3).unwrap();
         drop(connection);
         assert!(matches!(
             LocalEventStore::open(&path),
-            Err(StoreError::UnsupportedSchema(2))
+            Err(StoreError::UnsupportedSchema(3))
         ));
+    }
+
+    #[test]
+    fn migrates_version_one_without_inventing_old_receipt_times() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("events.sqlite3");
+        let connection = rusqlite::Connection::open(&path).unwrap();
+        connection
+            .execute_batch(
+                "CREATE TABLE events (
+                   seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                   event_id TEXT NOT NULL UNIQUE, event_type TEXT NOT NULL,
+                   signal_type TEXT, source TEXT NOT NULL, observed_ms INTEGER NOT NULL,
+                   request_id TEXT, trace_id TEXT, span_id TEXT, actor_user TEXT,
+                   src_ip TEXT, dst_ip TEXT, device_host TEXT, body TEXT NOT NULL
+                 );
+                 CREATE TABLE counters (id INTEGER PRIMARY KEY, rejected_total INTEGER NOT NULL);
+                 INSERT INTO counters VALUES (1, 0);
+                 PRAGMA user_version = 1;",
+            )
+            .unwrap();
+        let old = event("old", "sensor-a", "2020-01-01T00:00:00Z");
+        connection
+            .execute(
+                "INSERT INTO events (event_id, event_type, signal_type, source, observed_ms, body)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                rusqlite::params![
+                    "old",
+                    "local_log",
+                    "log",
+                    "sensor-a",
+                    1_577_836_800_000_i64,
+                    old.to_string()
+                ],
+            )
+            .unwrap();
+        drop(connection);
+
+        let mut store = LocalEventStore::open(&path).unwrap();
+        assert_eq!(store.page(0, 10).unwrap().events[0]["event_id"], "old");
+        assert_eq!(store.sources(10).unwrap()[0].last_received_at, None);
+        store
+            .append(&[event("new", "sensor-a", "2020-01-01T00:00:01Z")])
+            .unwrap();
+        assert!(store.sources(10).unwrap()[0].last_received_at.is_some());
+        drop(store);
+
+        let store = LocalEventStore::open(&path).unwrap();
+        assert_eq!(store.latest_seq().unwrap(), 2);
+        assert!(store.sources(10).unwrap()[0].last_received_at.is_some());
     }
 
     #[test]
@@ -587,6 +655,23 @@ mod tests {
         let spaced = event(" id ", "sensor-a", "2026-12-12T04:00:00Z");
         assert_eq!(store.append(&[plain, spaced]).unwrap().accepted, 2);
         assert_eq!(store.page(0, 10).unwrap().events.len(), 2);
+    }
+
+    #[test]
+    fn source_receipt_time_is_independent_of_observation_time() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut store = LocalEventStore::open(directory.path().join("events.sqlite3")).unwrap();
+        let before = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
+        store
+            .append(&[event("old", "sensor-a", "2020-01-01T00:00:00Z")])
+            .unwrap();
+        let after = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
+        let source = store.sources(10).unwrap().remove(0);
+        let received = DateTime::parse_from_rfc3339(source.last_received_at.as_ref().unwrap())
+            .unwrap()
+            .timestamp_millis();
+        assert!(received as u128 >= before.as_millis());
+        assert!(received as u128 <= after.as_millis());
     }
 
     #[cfg(unix)]
