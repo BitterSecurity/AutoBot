@@ -19,6 +19,8 @@ from decepticon_core.types.ocsf_event import SeverityId
 class TriageDisposition(StrEnum):
     """What the triage tier concluded about a finding (advisory)."""
 
+    MATCHED_OBSERVATION = "matched_observation"
+    SUSPECTED_ISSUE = "suspected_issue"
     TRUE_POSITIVE = "true_positive"
     FALSE_POSITIVE = "false_positive"
     BENIGN = "benign"

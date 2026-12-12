@@ -1,6 +1,6 @@
 # Local log import CLI verification, 2026-12-13
 
-Base: AutoBot origin/main `dc58dde83372f3223a734e5d39605e09ceff81ef`. This branch locally merges reviewed [pipeline PR #29](https://github.com/BitterSecurity/AutoBot/pull/29), which includes [#23](https://github.com/BitterSecurity/AutoBot/pull/23), [#27](https://github.com/BitterSecurity/AutoBot/pull/27) and [#28](https://github.com/BitterSecurity/AutoBot/pull/28). None of those PRs was merged publicly by this task.
+At the original measurement, AutoBot origin/main was `dc58dde83372f3223a734e5d39605e09ceff81ef` and this branch locally staged [pipeline PR #29](https://github.com/BitterSecurity/AutoBot/pull/29) with its #23, #27 and #28 dependencies. During merge preparation those changes and the read-only events CLI #30 reached main `735f4b0325a85065108164170d1cf78c83348a79`. The updated candidate retains only #31 importer changes against that main; its focused Linux gates were rerun after integration.
 
 | Check | Measured result |
 | --- | --- |

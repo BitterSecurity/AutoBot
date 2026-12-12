@@ -1,6 +1,6 @@
 # One-shot local log import
 
-Status: proposed Rust integration unit, 2026-12-13. This branch starts from AutoBot main `dc58dde83372f3223a734e5d39605e09ceff81ef` and locally merges the reviewed [Blue pipeline PR #29](https://github.com/BitterSecurity/AutoBot/pull/29). Public main has not merged that dependency.
+Status: proposed Rust integration unit, 2026-12-13. The original implementation started from AutoBot main `dc58dde83372f3223a734e5d39605e09ceff81ef` and locally merged the reviewed [Blue pipeline PR #29](https://github.com/BitterSecurity/AutoBot/pull/29). During merge preparation, #29 and the read-only events CLI #30 reached public main `735f4b0325a85065108164170d1cf78c83348a79`; this branch now carries only the importer change against that main.
 
 `autobot-local-log-import` reads one bounded page from an explicitly named local file and exits. It accepts absolute paths for the log, event database and checkpoint database, plus a source ID. Before opening either database, it checks all three paths pairwise by normalized destination and existing file identity. This rejects an input log used as either database and event/checkpoint databases that alias through hardlinks. It canonicalizes the log path and saves that path with the source cursor. The command rejects a different path for an existing source ID. The log reader detects a replaced file or an observed truncation below the saved offset. It keeps an incomplete final line for a later invocation. The command never resets a discontinuous cursor on its own.
 
