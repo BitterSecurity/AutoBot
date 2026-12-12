@@ -480,6 +480,20 @@ mod tests {
     use serde_json::{Value, json};
     use std::time::{SystemTime, UNIX_EPOCH};
 
+    fn private_tempdir() -> tempfile::TempDir {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mut builder = tempfile::Builder::new();
+            builder.permissions(std::fs::Permissions::from_mode(0o700));
+            builder.tempdir().unwrap()
+        }
+        #[cfg(not(unix))]
+        {
+            tempfile::tempdir().unwrap()
+        }
+    }
+
     fn event(id: &str, source: &str, observed_at: &str) -> Value {
         json!({
             "event_id": id,
@@ -496,7 +510,7 @@ mod tests {
 
     #[test]
     fn persists_deduplicated_events_and_stable_cursor_across_reopen() {
-        let directory = tempfile::tempdir().unwrap();
+        let directory = private_tempdir();
         let path = directory.path().join("events.sqlite3");
         let first = event("one", "sensor-a", "2026-12-12T04:00:00Z");
         let second = event("two", "sensor-b", "2026-12-12T04:01:00Z");
@@ -534,7 +548,7 @@ mod tests {
 
     #[test]
     fn rejects_invalid_entries_without_losing_valid_batch_members() {
-        let directory = tempfile::tempdir().unwrap();
+        let directory = private_tempdir();
         let mut store = LocalEventStore::open(directory.path().join("events.sqlite3")).unwrap();
         let invalid = json!({"event_id": "bad", "event_type": "log", "source": "sensor-a"});
         let valid = event("good", "sensor-a", "2026-12-12T04:00:00Z");
@@ -551,7 +565,7 @@ mod tests {
 
     #[test]
     fn searches_exact_fields_and_normalizes_timeline_offsets() {
-        let directory = tempfile::tempdir().unwrap();
+        let directory = private_tempdir();
         let mut store = LocalEventStore::open(directory.path().join("events.sqlite3")).unwrap();
         let east = event("east", "sensor-a", "2026-12-12T13:00:00+09:00");
         let next = event("next", "sensor-b", "2026-12-12T04:01:00Z");
@@ -586,7 +600,7 @@ mod tests {
 
     #[test]
     fn refuses_an_unknown_schema_without_writing_to_it() {
-        let directory = tempfile::tempdir().unwrap();
+        let directory = private_tempdir();
         let path = directory.path().join("events.sqlite3");
         let connection = rusqlite::Connection::open(&path).unwrap();
         connection.pragma_update(None, "user_version", 3).unwrap();
@@ -599,7 +613,7 @@ mod tests {
 
     #[test]
     fn migrates_version_one_without_inventing_old_receipt_times() {
-        let directory = tempfile::tempdir().unwrap();
+        let directory = private_tempdir();
         let path = directory.path().join("events.sqlite3");
         let connection = rusqlite::Connection::open(&path).unwrap();
         connection
@@ -649,7 +663,7 @@ mod tests {
 
     #[test]
     fn preserves_exact_event_ids_for_deduplication() {
-        let directory = tempfile::tempdir().unwrap();
+        let directory = private_tempdir();
         let mut store = LocalEventStore::open(directory.path().join("events.sqlite3")).unwrap();
         let plain = event("id", "sensor-a", "2026-12-12T04:00:00Z");
         let spaced = event(" id ", "sensor-a", "2026-12-12T04:00:00Z");
@@ -659,7 +673,7 @@ mod tests {
 
     #[test]
     fn source_receipt_time_is_independent_of_observation_time() {
-        let directory = tempfile::tempdir().unwrap();
+        let directory = private_tempdir();
         let mut store = LocalEventStore::open(directory.path().join("events.sqlite3")).unwrap();
         let before = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
         store
@@ -679,7 +693,7 @@ mod tests {
     fn creates_a_private_database_and_rejects_a_shared_parent() {
         use std::os::unix::fs::PermissionsExt;
 
-        let directory = tempfile::tempdir().unwrap();
+        let directory = private_tempdir();
         let path = directory.path().join("events.sqlite3");
         let store = LocalEventStore::open(&path).unwrap();
         assert_eq!(
