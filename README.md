@@ -47,13 +47,17 @@ In the long term, it may integrate with Cybertron to enable collaborative offens
 
 ## Project Status
 
-AutoBot is pre-release. This repository contains Python sensor and investigation prototypes and an independent Rust rule-matching unit. They are not a supported installed product, and no release timeline is announced.
+AutoBot is pre-release. This repository contains Python sensor and investigation prototypes and independent Rust rule-matching and triage units. They are not a supported installed product, and no release timeline is announced.
 
 ### Rust Blue sensor foundation
 
 The independent `rust/autobot-blue` crate is a read-only rule matcher under development. It loads a JSONL rule document, compiles literal and `re:` field patterns, and evaluates structured local events with `and`, `or`, `not` and parentheses. A matched rule is an observation, not an incident or verified finding. The crate does not run a monitor, agent, containment action or Decepticon process.
 
 The Rust loader rejects malformed rules instead of silently skipping them as the current Python loader can. Validate a rule file before using it in a local sensor. This crate is not yet an AutoBot release or a Manul integration.
+
+### Rust Blue triage projection
+
+The [Rust triage crate](docs/design/2026-12-12-rust-blue-triage.md) carries only read-only observation verdicts. It does not run a sensor or agent, verify an issue, or execute a response. Its parity gate must pass before a desktop client can use it.
 
 ## License
 
