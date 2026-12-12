@@ -1,0 +1,15 @@
+# Rust local event store contract
+
+Status: implementation in progress, 2026-12-12. AutoBot source baseline: `dc58dde8`. Decepticon Core's Python `OcsfEvent` and `EventStoreProtocol` are the wire and query references; neither is a Rust package yet.
+
+## Ownership decision
+
+Two shapes were considered. A typed `OcsfEvent` in AutoBot's Rust crate would duplicate the event definition owned by Decepticon Core and make a later common Rust type a breaking migration. A storage-only crate can accept a validated JSON object, preserve it, and index only the portable query fields. The latter is selected. The caller remains responsible for sensor identity, collection authority, and normalization; the store does not authenticate an event or turn it into a finding.
+
+The `autobot-local-events` crate owns a single SQLite database chosen by the local caller. `LocalEventStore::open(path)` creates or opens that file and checks `PRAGMA user_version`; it rejects unknown versions. On Unix it requires a private parent directory, creates the database with mode `0600`, tightens an existing database to that mode, and rejects a symlink file. On Windows the caller must supply a profile directory with a private ACL. `append(&mut self, &[Value])` writes a batch in one transaction, deduplicating by the exact `event_id` and reporting accepted/rejected counts. It never modifies the source event JSON or strips identity whitespace. It requires nonempty `event_id`, `source`, and `event_type`, plus an RFC 3339 `observed_at`; malformed entries are rejected within the batch while valid entries commit. `latest_seq`, `page`, `search`, `timeline`, `sources`, and `metrics` use the Python protocol's sequence and source-agnostic query semantics. Search accepts only the eight indexed correlation fields; limits are bounded. Time comparisons use parsed UTC milliseconds, not lexical timestamp strings.
+
+SQLite assigns a monotonic `seq` to accepted events. Duplicate or invalid entries do not become rows. Read results include that sequence in a copy of the returned JSON, without changing the stored original. The raw payload, `raw_data`, `unmapped`, and `metadata` remain intact. A collector must bind the database path to the correct device-local profile and display the source as an observation until its provenance is verified.
+
+## Verification and compatibility gates
+
+Tests must cover a real file close/reopen, duplicate IDs, exact whitespace-bearing IDs, private file creation, invalid batch entries, ordering under concurrent-looking inserts, exact search with an invalid field rejected, timeline offset normalization, source aggregation, and preservation of raw provenance. The first crate does not run a sensor, an agent, a detection action, or an external service. It is intentionally stricter than the Python OpenSearch writer about missing identity and receiver time. Its standalone JSON API is a temporary bridge until a versioned Rust OCSF type is published from Decepticon Core. Manul integration is a separate PR after both the source and package contracts pass local verification.
