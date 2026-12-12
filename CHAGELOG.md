@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Proposed local event reader CLI ([#30](https://github.com/BitterSecurity/AutoBot/pull/30); depends on [#23](https://github.com/BitterSecurity/AutoBot/pull/23)): add an existing-file, read-only Rust view and `status`/`page` JSON commands for local defensive event history. The CLI does not start a sensor or attest source trust. It requires schema version 2 and does not create or migrate a database. Windows profile ACLs and live WAL sidecar behavior remain the caller's responsibility. No package release is claimed.
+
 - Proposed local Rust Blue pipeline ([#29](https://github.com/BitterSecurity/AutoBot/pull/29); depends on [#23](https://github.com/BitterSecurity/AutoBot/pull/23), [#27](https://github.com/BitterSecurity/AutoBot/pull/27), and [#28](https://github.com/BitterSecurity/AutoBot/pull/28)): combine bounded file reading, normalization and SQLite append in one caller-owned page operation. The next cursor is returned only after append; duplicate replay is reported without claiming a verified incident. No sensor service, agent, source authorization, Python parity or Manul integration is included.
 
 - Proposed Rust local log reader ([#28](https://github.com/BitterSecurity/AutoBot/pull/28)): reads bounded complete UTF-8 lines from a caller-opened file and returns stable byte offsets with an explicit cursor. Replacement, truncation, invalid encoding and oversized input are reported instead of silently becoming continuous evidence. It does not start a sensor, authorize a source or change the Python runtime.

@@ -1,11 +1,12 @@
 use chrono::{DateTime, SecondsFormat, Utc};
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OpenFlags, params};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
+use std::{fs, io::Read};
 #[cfg(unix)]
-use std::{fs, fs::OpenOptions, os::unix::fs::OpenOptionsExt, os::unix::fs::PermissionsExt};
+use std::{fs::OpenOptions, os::unix::fs::OpenOptionsExt, os::unix::fs::PermissionsExt};
 
 const SCHEMA_VERSION: i64 = 2;
 const MAX_PAGE: usize = 500;
@@ -85,6 +86,14 @@ pub struct StoreMetrics {
     pub events_evicted_total: i64,
     pub rejected_total: i64,
     pub per_source: BTreeMap<String, i64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StoreStatus {
+    pub events_total: i64,
+    pub latest_seq: i64,
+    pub oldest_seq: i64,
+    pub rejected_total: i64,
 }
 
 struct IndexFields {
@@ -203,6 +212,94 @@ fn decode_page(rows: Vec<(i64, String)>, limit: usize) -> Result<EventPage, Stor
 
 pub struct LocalEventStore {
     connection: Connection,
+}
+
+/// An existing local event database opened without writer or migration methods.
+pub struct LocalEventReader {
+    store: LocalEventStore,
+}
+
+impl LocalEventReader {
+    pub fn open(path: impl AsRef<Path>) -> Result<Self, StoreError> {
+        let path = path.as_ref();
+        let metadata = fs::symlink_metadata(path)?;
+        if !metadata.is_file() || metadata.file_type().is_symlink() {
+            return Err(StoreError::Invalid(
+                "database path must be a regular file".into(),
+            ));
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            if metadata.file_attributes() & 0x400 != 0 {
+                return Err(StoreError::Invalid(
+                    "database path must not be a reparse point".into(),
+                ));
+            }
+        }
+        #[cfg(unix)]
+        {
+            let parent = path
+                .parent()
+                .ok_or_else(|| StoreError::Invalid("database path has no parent".into()))?;
+            let parent_metadata = fs::symlink_metadata(parent)?;
+            if !parent_metadata.is_dir()
+                || parent_metadata.file_type().is_symlink()
+                || parent_metadata.permissions().mode() & 0o077 != 0
+            {
+                return Err(StoreError::Invalid(
+                    "database parent must be a private directory".into(),
+                ));
+            }
+        }
+        let mut header = [0; 16];
+        fs::File::open(path)?.read_exact(&mut header)?;
+        if &header != b"SQLite format 3\0" {
+            return Err(StoreError::Invalid("database is not a SQLite file".into()));
+        }
+        let connection = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        let version: i64 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        if version != SCHEMA_VERSION {
+            return Err(StoreError::UnsupportedSchema(version));
+        }
+        // A user_version value alone does not prove that this is our store.
+        connection.prepare("SELECT seq, event_id, event_type, signal_type, source, observed_ms, received_ms, request_id, trace_id, span_id, actor_user, src_ip, dst_ip, device_host, body FROM events LIMIT 0")?;
+        connection.prepare("SELECT rejected_total FROM counters WHERE id = 1 LIMIT 0")?;
+        Ok(Self {
+            store: LocalEventStore { connection },
+        })
+    }
+
+    pub fn latest_seq(&self) -> Result<i64, StoreError> {
+        self.store.latest_seq()
+    }
+
+    pub fn page(&self, after: i64, limit: usize) -> Result<EventPage, StoreError> {
+        self.store.page(after, limit)
+    }
+
+    pub fn metrics(&self) -> Result<StoreMetrics, StoreError> {
+        self.store.metrics()
+    }
+
+    pub fn status(&self) -> Result<StoreStatus, StoreError> {
+        let (events_total, oldest_seq, latest_seq) = self.store.connection.query_row(
+            "SELECT COUNT(*), COALESCE(MIN(seq), 0), COALESCE(MAX(seq), 0) FROM events",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )?;
+        let rejected_total = self.store.connection.query_row(
+            "SELECT rejected_total FROM counters WHERE id = 1",
+            [],
+            |row| row.get(0),
+        )?;
+        Ok(StoreStatus {
+            events_total,
+            oldest_seq,
+            latest_seq,
+            rejected_total,
+        })
+    }
 }
 
 impl LocalEventStore {
