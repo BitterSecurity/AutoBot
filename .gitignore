@@ -6,4 +6,4 @@ dist/
 .ruff_cache/
 *.egg-info/
 .audit/
-target/
+rust/**/target/
