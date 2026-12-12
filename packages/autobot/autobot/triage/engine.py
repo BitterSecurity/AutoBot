@@ -78,14 +78,18 @@ class HeuristicTriage:
         return TriageVerdict(
             finding_id=context.finding_id,
             disposition=(
-                TriageDisposition.TRUE_POSITIVE if has_evidence else TriageDisposition.NEEDS_REVIEW
+                TriageDisposition.MATCHED_OBSERVATION
+                if has_evidence
+                else TriageDisposition.NEEDS_REVIEW
             ),
-            confidence=0.5 if has_evidence else 0.0,
+            confidence=0.0,
             severity=severity,
             dedup_cluster=key,
             rationale=(
                 f"matched {', '.join(context.rule_names) or 'rule'} on "
                 f"{len(context.evidence)} event(s)"
+                if has_evidence
+                else f"no evidence supplied for {', '.join(context.rule_names) or 'rule'}"
             ),
             # Baseline only ever recommends notify; stronger grades require the
             # LLM/analyst and the response layer's guardrails.

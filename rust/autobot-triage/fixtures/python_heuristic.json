@@ -1,0 +1,71 @@
+[
+  {
+    "context": {
+      "finding_id": "finding-1",
+      "rule_names": ["rule-z", "rule-a"],
+      "evidence": [
+        {
+          "event_id": "event-1",
+          "source": "sensor-a",
+          "src_ip": "10.0.0.9",
+          "actor_user": null,
+          "device_host": null,
+          "severity_id": 4
+        }
+      ]
+    },
+    "verdict": {
+      "confidence": 0.0,
+      "dedup_cluster": "rule-a+rule-z:10.0.0.9",
+      "disposition": "matched_observation",
+      "evidence_event_ids": ["event-1"],
+      "finding_id": "finding-1",
+      "rationale": "matched rule-z, rule-a on 1 event(s)",
+      "recommended_response": 0,
+      "severity": 4
+    }
+  },
+  {
+    "context": {
+      "finding_id": "finding-2",
+      "rule_names": ["rule-a"],
+      "evidence": []
+    },
+    "verdict": {
+      "confidence": 0.0,
+      "dedup_cluster": "rule-a:",
+      "disposition": "needs_review",
+      "evidence_event_ids": [],
+      "finding_id": "finding-2",
+      "rationale": "no evidence supplied for rule-a",
+      "recommended_response": 0,
+      "severity": 0
+    }
+  },
+  {
+    "context": {
+      "finding_id": "finding-3",
+      "rule_names": [""],
+      "evidence": [
+        {
+          "event_id": "event-3",
+          "source": "sensor-c",
+          "src_ip": null,
+          "actor_user": null,
+          "device_host": null,
+          "severity_id": 0
+        }
+      ]
+    },
+    "verdict": {
+      "confidence": 0.0,
+      "dedup_cluster": "unknown:sensor-c",
+      "disposition": "matched_observation",
+      "evidence_event_ids": ["event-3"],
+      "finding_id": "finding-3",
+      "rationale": "matched rule on 1 event(s)",
+      "recommended_response": 0,
+      "severity": 0
+    }
+  }
+]

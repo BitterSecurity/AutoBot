@@ -1,0 +1,16 @@
+[package]
+name = "autobot-local-blue-pipeline"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Bounded local file-to-event-store integration for defensive AutoBot observations"
+
+[dependencies]
+autobot-local-events = { path = "../autobot-local-events" }
+autobot-local-log-reader = { path = "../autobot-local-log-reader" }
+autobot-local-telemetry = { path = "../autobot-local-telemetry" }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+serde_json = "1.0"
+
+[dev-dependencies]
+tempfile = "3"
