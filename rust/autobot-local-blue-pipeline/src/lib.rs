@@ -2,6 +2,8 @@
 //!
 //! File access, cursor persistence, source grants and polling belong to the caller.
 
+pub mod checkpoint;
+
 use autobot_local_events::{LocalEventStore, StoreError};
 use autobot_local_log_reader::{Cursor, ReadError, read_page};
 use autobot_local_telemetry::{LocalLogLine, NormalizeError, normalize};
