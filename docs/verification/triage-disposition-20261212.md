@@ -1,6 +1,6 @@
 # Triage disposition regression, 2026-12-12
 
-Branch `fix/triage-evidence-state` starts at AutoBot `dc58dde8`. The test used installed Python 3.13.7 with Pydantic 2.14.4, pytest 9.2.0, and the local Decepticon Core checkout `75e3f1dd` on `PYTHONPATH`. `uv run --no-project` supplied test dependencies without changing the repository lockfile.
+Branch `fix/triage-evidence-state` starts at AutoBot `dc58dde8`; [PR #25](https://github.com/BitterSecurity/AutoBot/pull/25) remains proposed until merge. The test used installed Python 3.13.7 with Pydantic 2.14.4, pytest 9.2.0, and the local Decepticon Core checkout `75e3f1dd` on `PYTHONPATH`. `uv run --no-project` supplied test dependencies without changing the repository lockfile.
 
 The changed `test_assess_produces_advisory_verdict` failed before the production edit with `assert 'true_positive' == 'matched_observation'`. After the edit, all five tests in `packages/autobot/tests/unit/test_triage.py` passed. The test also checks zero issue confidence, retained source severity, evidence IDs, and a notification-only recommendation.
 
