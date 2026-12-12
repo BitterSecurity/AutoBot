@@ -83,12 +83,17 @@ fn run(options: Options) -> Result<Value, Box<dyn std::error::Error>> {
     }
     let mut file = File::open(&canonical)?;
     let mut checkpoints = CheckpointStore::open(&options.state_db)?;
+    if !options.events_db.exists() && checkpoints.has_event_store_binding()? {
+        return Err("event database is missing while a checkpoint exists".into());
+    }
+    let mut events = LocalEventStore::open(&options.events_db)?;
+    let event_db_identity = begin(&File::open(&options.events_db)?)?.file_instance_id;
+    checkpoints.bind_event_store(&event_db_identity)?;
     let expected = checkpoints.load(&options.source_id, display_path)?;
     let cursor = match &expected {
         Some(cursor) => cursor.clone(),
         None => begin(&file)?,
     };
-    let mut events = LocalEventStore::open(&options.events_db)?;
     let result = ingest_page(
         &mut file,
         &cursor,

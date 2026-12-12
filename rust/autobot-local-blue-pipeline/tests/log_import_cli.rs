@@ -241,3 +241,23 @@ fn incomplete_empty_checkpoint_recovers_without_adopting_a_foreign_database() {
     assert!(CheckpointStore::open(&foreign).is_err());
     assert_eq!(fs::read(&foreign).unwrap(), original);
 }
+
+#[test]
+fn missing_or_replaced_event_store_cannot_skip_prior_observations() {
+    let dir = private_dir();
+    let log = dir.path().join("local.log");
+    let events = dir.path().join("events.sqlite3");
+    let state = dir.path().join("state.sqlite3");
+    fs::write(&log, b"one\n").unwrap();
+    success(run(&log, &events, &state, "source-a"));
+    let prior = offset(&state, "source-a");
+    fs::rename(&events, dir.path().join("old-events.sqlite3")).unwrap();
+    assert!(!run(&log, &events, &state, "source-a").status.success());
+    assert!(!events.exists());
+    assert_eq!(offset(&state, "source-a"), prior);
+
+    drop(LocalEventStore::open(&events).unwrap());
+    assert!(!run(&log, &events, &state, "source-a").status.success());
+    assert_eq!(count(&events), 0);
+    assert_eq!(offset(&state, "source-a"), prior);
+}

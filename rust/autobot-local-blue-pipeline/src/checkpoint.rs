@@ -152,6 +152,10 @@ impl CheckpointStore {
                    file_instance_id TEXT NOT NULL,
                    next_offset INTEGER NOT NULL CHECK(next_offset >= 0)
                  );
+                 CREATE TABLE event_store_binding (
+                   id INTEGER PRIMARY KEY CHECK(id = 1),
+                   file_instance_id TEXT NOT NULL
+                 );
                  PRAGMA user_version = 1;
                  COMMIT;",
             )?;
@@ -159,7 +163,47 @@ impl CheckpointStore {
             return Err(CheckpointError::UnsupportedSchema(version));
         }
         connection.prepare("SELECT source_id,canonical_path,file_instance_id,next_offset FROM source_checkpoints LIMIT 0")?;
+        connection
+            .prepare("SELECT file_instance_id FROM event_store_binding WHERE id=1 LIMIT 0")?;
         Ok(Self(connection))
+    }
+
+    pub fn has_event_store_binding(&self) -> Result<bool, CheckpointError> {
+        Ok(self
+            .0
+            .query_row("SELECT 1 FROM event_store_binding WHERE id=1", [], |_| {
+                Ok(())
+            })
+            .optional()?
+            .is_some())
+    }
+
+    pub fn bind_event_store(&mut self, file_instance_id: &str) -> Result<(), CheckpointError> {
+        if file_instance_id.is_empty() || file_instance_id.len() > 256 {
+            return Err(CheckpointError::Invalid("event store identity is invalid"));
+        }
+        let transaction = self
+            .0
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let current: Option<String> = transaction
+            .query_row(
+                "SELECT file_instance_id FROM event_store_binding WHERE id=1",
+                [],
+                |row| row.get(0),
+            )
+            .optional()?;
+        match current {
+            Some(existing) if existing == file_instance_id => {}
+            Some(_) => return Err(CheckpointError::Invalid("event database was replaced")),
+            None => {
+                transaction.execute(
+                    "INSERT INTO event_store_binding(id,file_instance_id) VALUES(1,?1)",
+                    [file_instance_id],
+                )?;
+            }
+        }
+        transaction.commit()?;
+        Ok(())
     }
 
     pub fn load(
