@@ -41,7 +41,8 @@ def test_assess_produces_advisory_verdict() -> None:
     )
     assert isinstance(v, TriageVerdict)
     assert v.finding_id == "f1"
-    assert v.disposition is TriageDisposition.TRUE_POSITIVE
+    assert v.disposition.value == "matched_observation"
+    assert v.confidence == 0.0
     assert v.severity is SeverityId.HIGH
     assert v.evidence_event_ids == ["e1"]
     # Baseline never auto-recommends a destructive/containment grade.
@@ -52,6 +53,7 @@ def test_no_evidence_is_needs_review() -> None:
     v = HeuristicTriage().assess(_ctx("f2"))
     assert v.disposition is TriageDisposition.NEEDS_REVIEW
     assert v.confidence == 0.0
+    assert v.rationale == "no evidence supplied for rule-a"
 
 
 def test_dedup_clusters_by_rule_and_entity() -> None:
