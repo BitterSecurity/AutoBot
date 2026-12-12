@@ -7,7 +7,7 @@ use autobot_local_events::LocalEventStore;
 use autobot_local_log_reader::begin;
 use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
-use std::{env, fs::File, path::PathBuf, process::ExitCode, time::SystemTime};
+use std::{env, fs::File, io, path::PathBuf, process::ExitCode, time::SystemTime};
 
 const MAX_LIMIT: usize = 128;
 
@@ -69,25 +69,62 @@ fn parse() -> Result<Options, String> {
 fn normalized_destination(path: &std::path::Path) -> Result<PathBuf, Box<dyn std::error::Error>> {
     let parent = path.parent().ok_or("database path has no parent")?;
     let name = path.file_name().ok_or("database path has no file name")?;
-    Ok(parent.canonicalize()?.join(name))
+    let destination = parent.canonicalize()?.join(name);
+    #[cfg(windows)]
+    let destination = PathBuf::from(destination.to_string_lossy().to_lowercase());
+    Ok(destination)
+}
+
+fn existing_identity(path: &std::path::Path) -> Result<Option<String>, Box<dyn std::error::Error>> {
+    match File::open(path) {
+        Ok(file) => Ok(Some(begin(&file)?.file_instance_id)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error.into()),
+    }
+}
+
+fn preflight_paths(options: &Options, log: &File) -> Result<(), Box<dyn std::error::Error>> {
+    let destinations = [
+        normalized_destination(&options.log)?,
+        normalized_destination(&options.events_db)?,
+        normalized_destination(&options.state_db)?,
+    ];
+    let identities = [
+        Some(begin(log)?.file_instance_id),
+        existing_identity(&options.events_db)?,
+        existing_identity(&options.state_db)?,
+    ];
+    for left in 0..destinations.len() {
+        for right in left + 1..destinations.len() {
+            if destinations[left] == destinations[right]
+                || identities[left]
+                    .as_ref()
+                    .is_some_and(|identity| identities[right].as_ref() == Some(identity))
+            {
+                return Err("log, event and checkpoint files must be separate".into());
+            }
+        }
+    }
+    Ok(())
 }
 
 fn run(options: Options) -> Result<Value, Box<dyn std::error::Error>> {
-    if normalized_destination(&options.events_db)? == normalized_destination(&options.state_db)? {
-        return Err("event and checkpoint databases must be separate".into());
-    }
     let canonical = options.log.canonicalize()?;
     let display_path = canonical.to_str().ok_or("log path must be valid Unicode")?;
     if display_path.len() > 4096 || display_path.chars().any(char::is_control) {
         return Err("log path is out of range".into());
     }
     let mut file = File::open(&canonical)?;
+    preflight_paths(&options, &file)?;
     let mut checkpoints = CheckpointStore::open(&options.state_db)?;
     let expected = checkpoints.load(&options.source_id, display_path)?;
     if !options.events_db.exists()
         && (expected.is_some() || checkpoints.has_event_store_binding()?)
     {
         return Err("event database is missing while a checkpoint exists".into());
+    }
+    if let Some(identity) = existing_identity(&options.events_db)? {
+        checkpoints.verify_event_store(&identity)?;
     }
     let mut events = LocalEventStore::open(&options.events_db)?;
     let event_db_identity = begin(&File::open(&options.events_db)?)?.file_instance_id;

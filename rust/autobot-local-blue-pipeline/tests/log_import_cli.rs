@@ -278,7 +278,11 @@ fn log_cannot_be_either_database_path_or_its_hardlink() {
                 use std::os::unix::fs::PermissionsExt;
                 fs::set_permissions(&log, fs::Permissions::from_mode(0o600)).unwrap();
             }
-            let destination = if database == "events" { &events } else { &state };
+            let destination = if database == "events" {
+                &events
+            } else {
+                &state
+            };
             let supplied = if alias {
                 fs::hard_link(&log, destination).unwrap();
                 destination.as_path()
@@ -296,11 +300,17 @@ fn log_cannot_be_either_database_path_or_its_hardlink() {
                 "{database} alias={alias}: {}",
                 String::from_utf8_lossy(&output.stderr)
             );
-            assert!(fs::read(&log).unwrap() == before, "{database} alias={alias}: input bytes changed");
+            assert!(
+                fs::read(&log).unwrap() == before,
+                "{database} alias={alias}: input bytes changed"
+            );
             if database == "events" {
                 assert!(!state.exists(), "checkpoint created before alias rejection");
             } else {
-                assert!(!events.exists(), "event store created before alias rejection");
+                assert!(
+                    !events.exists(),
+                    "event store created before alias rejection"
+                );
             }
         }
     }
@@ -352,6 +362,9 @@ fn replaced_legacy_event_database_is_rejected_without_migration() {
     }
     let before = fs::read(&events).unwrap();
     assert!(!run(&log, &events, &state, "fixture-app").status.success());
-    assert!(fs::read(&events).unwrap() == before, "replacement bytes changed");
+    assert!(
+        fs::read(&events).unwrap() == before,
+        "replacement bytes changed"
+    );
     assert_eq!(offset(&state, "fixture-app"), prior);
 }

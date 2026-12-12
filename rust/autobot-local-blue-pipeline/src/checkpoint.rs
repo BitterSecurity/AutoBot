@@ -178,6 +178,24 @@ impl CheckpointStore {
             .is_some())
     }
 
+    pub fn verify_event_store(&self, file_instance_id: &str) -> Result<(), CheckpointError> {
+        if file_instance_id.is_empty() || file_instance_id.len() > 256 {
+            return Err(CheckpointError::Invalid("event store identity is invalid"));
+        }
+        let current: Option<String> = self
+            .0
+            .query_row(
+                "SELECT file_instance_id FROM event_store_binding WHERE id=1",
+                [],
+                |row| row.get(0),
+            )
+            .optional()?;
+        if current.is_some_and(|existing| existing != file_instance_id) {
+            return Err(CheckpointError::Invalid("event database was replaced"));
+        }
+        Ok(())
+    }
+
     pub fn bind_event_store(&mut self, file_instance_id: &str) -> Result<(), CheckpointError> {
         if file_instance_id.is_empty() || file_instance_id.len() > 256 {
             return Err(CheckpointError::Invalid("event store identity is invalid"));
