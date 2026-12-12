@@ -10,6 +10,7 @@ dependencies = [
  "autobot-local-log-reader",
  "autobot-local-telemetry",
  "chrono",
+ "rusqlite",
  "serde_json",
  "tempfile",
 ]

@@ -10,6 +10,7 @@ autobot-local-events = { path = "../autobot-local-events" }
 autobot-local-log-reader = { path = "../autobot-local-log-reader" }
 autobot-local-telemetry = { path = "../autobot-local-telemetry" }
 chrono = { version = "0.4", default-features = false, features = ["std"] }
+rusqlite = { version = "0.37", features = ["bundled"] }
 serde_json = "1.0"
 
 [dev-dependencies]
