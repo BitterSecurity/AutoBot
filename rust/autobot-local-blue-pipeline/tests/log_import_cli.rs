@@ -263,3 +263,95 @@ fn missing_or_replaced_event_store_cannot_skip_prior_observations() {
     assert_eq!(count(&events), 0);
     assert_eq!(offset(&state, "source-a"), prior);
 }
+
+#[test]
+fn log_cannot_be_either_database_path_or_its_hardlink() {
+    for database in ["events", "state"] {
+        for alias in [false, true] {
+            let dir = private_dir();
+            let log = dir.path().join("local.log");
+            let events = dir.path().join("events.sqlite3");
+            let state = dir.path().join("state.sqlite3");
+            fs::write(&log, []).unwrap();
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                fs::set_permissions(&log, fs::Permissions::from_mode(0o600)).unwrap();
+            }
+            let destination = if database == "events" { &events } else { &state };
+            let supplied = if alias {
+                fs::hard_link(&log, destination).unwrap();
+                destination.as_path()
+            } else {
+                log.as_path()
+            };
+            let before = fs::read(&log).unwrap();
+            let output = if database == "events" {
+                run(&log, supplied, &state, "fixture-app")
+            } else {
+                run(&log, &events, supplied, "fixture-app")
+            };
+            assert!(
+                !output.status.success(),
+                "{database} alias={alias}: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert!(fs::read(&log).unwrap() == before, "{database} alias={alias}: input bytes changed");
+            if database == "events" {
+                assert!(!state.exists(), "checkpoint created before alias rejection");
+            } else {
+                assert!(!events.exists(), "event store created before alias rejection");
+            }
+        }
+    }
+}
+
+#[test]
+fn event_and_state_database_hardlinks_are_rejected_before_writes() {
+    let dir = private_dir();
+    let log = dir.path().join("local.log");
+    let events = dir.path().join("events.sqlite3");
+    let state = dir.path().join("state.sqlite3");
+    fs::write(&log, b"one\n").unwrap();
+    fs::write(&events, []).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&events, fs::Permissions::from_mode(0o600)).unwrap();
+    }
+    fs::hard_link(&events, &state).unwrap();
+    let before = fs::read(&events).unwrap();
+    assert!(!run(&log, &events, &state, "fixture-app").status.success());
+    assert!(fs::read(&events).unwrap() == before, "event bytes changed");
+    assert!(fs::read(&state).unwrap() == before, "state bytes changed");
+}
+
+#[test]
+fn replaced_legacy_event_database_is_rejected_without_migration() {
+    let dir = private_dir();
+    let log = dir.path().join("local.log");
+    let events = dir.path().join("events.sqlite3");
+    let state = dir.path().join("state.sqlite3");
+    fs::write(&log, b"one\n").unwrap();
+    success(run(&log, &events, &state, "fixture-app"));
+    let prior = offset(&state, "fixture-app");
+    fs::rename(&events, dir.path().join("old-events.sqlite3")).unwrap();
+
+    let replacement = rusqlite::Connection::open(&events).unwrap();
+    replacement
+        .execute_batch(
+            "CREATE TABLE events (seq INTEGER PRIMARY KEY, event_id TEXT NOT NULL);
+             PRAGMA user_version = 1;",
+        )
+        .unwrap();
+    drop(replacement);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&events, fs::Permissions::from_mode(0o600)).unwrap();
+    }
+    let before = fs::read(&events).unwrap();
+    assert!(!run(&log, &events, &state, "fixture-app").status.success());
+    assert!(fs::read(&events).unwrap() == before, "replacement bytes changed");
+    assert_eq!(offset(&state, "fixture-app"), prior);
+}
