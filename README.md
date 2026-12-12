@@ -2,9 +2,9 @@
 
 **Autonomous Defense Agent for Blue Team**
 
-> **Project Status: Planned — Coming Soon**
+> **Project Status: Pre-release prototypes**
 
-AutoBot is an upcoming open-source autonomous defensive security agent by [BitterSecurity](https://github.com/BitterSecurity).
+AutoBot is an open-source defensive security project by [BitterSecurity](https://github.com/BitterSecurity).
 
 Designed as the defensive counterpart to [Decepticon](https://github.com/BitterSecurity/Decepticon), AutoBot aims to become a personal AI assistant for cybersecurity professionals, supporting threat detection, security investigation, incident response, and defensive automation.
 
@@ -47,13 +47,21 @@ In the long term, it may integrate with Cybertron to enable collaborative offens
 
 ## Project Status
 
-AutoBot is pre-release. This repository contains Python sensor and defensive agent prototypes; it is not a supported installed product, and no release timeline is announced.
+AutoBot is pre-release. This repository contains Python sensor and investigation prototypes and independent Rust rule-matching and triage units. They are not a supported installed product, and no release timeline is announced.
 
-The proposed [Rust triage crate](docs/design/2026-12-12-rust-blue-triage.md) carries only read-only observation verdicts. It does not run a sensor or agent, verify an issue, or execute a response. Its parity gate must pass before a desktop client can use it.
+### Rust Blue sensor foundation
+
+The independent `rust/autobot-blue` crate is a read-only rule matcher under development. It loads a JSONL rule document, compiles literal and `re:` field patterns, and evaluates structured local events with `and`, `or`, `not` and parentheses. A matched rule is an observation, not an incident or verified finding. The crate does not run a monitor, agent, containment action or Decepticon process.
+
+The Rust loader rejects malformed rules instead of silently skipping them as the current Python loader can. Validate a rule file before using it in a local sensor. This crate is not yet an AutoBot release or a Manul integration.
+
+### Rust Blue triage projection
+
+The [Rust triage crate](docs/design/2026-12-12-rust-blue-triage.md) carries only read-only observation verdicts. It does not run a sensor or agent, verify an issue, or execute a response. Its parity gate must pass before a desktop client can use it.
 
 ## License
 
-The repository code is licensed under [Apache License 2.0](LICENSE).
+The repository is licensed under [Apache-2.0](LICENSE). No supported AutoBot package release is claimed by the source tree.
 
 ---
 
