@@ -1,4 +1,6 @@
+use autobot_local_blue_pipeline::checkpoint::CheckpointStore;
 use autobot_local_events::LocalEventStore;
+use autobot_local_log_reader::Cursor;
 use serde_json::Value;
 use std::{fs, io::Write, path::Path, process::Command};
 
@@ -123,16 +125,12 @@ fn failure_does_not_advance_checkpoint_or_store() {
         .unwrap()
         .write_all(b"\xff\n")
         .unwrap();
-    assert!(!run(&log, &events, &state, "fixture-app")
-        .status
-        .success());
+    assert!(!run(&log, &events, &state, "fixture-app").status.success());
     assert_eq!(offset(&state, "fixture-app"), prior);
     assert_eq!(count(&events), 1);
 
     fs::write(&log, b"x\n").unwrap();
-    assert!(!run(&log, &events, &state, "fixture-app")
-        .status
-        .success());
+    assert!(!run(&log, &events, &state, "fixture-app").status.success());
     assert_eq!(offset(&state, "fixture-app"), prior);
     assert_eq!(count(&events), 1);
 }
@@ -147,9 +145,11 @@ fn source_binding_rejects_path_change_and_keeps_sources_separate() {
     fs::write(&first_log, b"one\n").unwrap();
     fs::write(&second_log, b"two\n").unwrap();
     success(run(&first_log, &events, &state, "source-a"));
-    assert!(!run(&second_log, &events, &state, "source-a")
-        .status
-        .success());
+    assert!(
+        !run(&second_log, &events, &state, "source-a")
+            .status
+            .success()
+    );
     assert_eq!(count(&events), 1);
     success(run(&second_log, &events, &state, "source-b"));
     assert_eq!(count(&events), 2);
@@ -158,9 +158,86 @@ fn source_binding_rejects_path_change_and_keeps_sources_separate() {
 
     fs::rename(&first_log, dir.path().join("old.log")).unwrap();
     fs::write(&first_log, b"new\n").unwrap();
-    assert!(!run(&first_log, &events, &state, "source-a")
-        .status
-        .success());
+    assert!(
+        !run(&first_log, &events, &state, "source-a")
+            .status
+            .success()
+    );
     assert_eq!(count(&events), 2);
     assert_eq!(offset(&state, "source-a"), 4);
+}
+
+#[test]
+fn invalid_source_is_rejected_before_creating_databases() {
+    let dir = private_dir();
+    let log = dir.path().join("local.log");
+    let events = dir.path().join("events.sqlite3");
+    let state = dir.path().join("state.sqlite3");
+    fs::write(&log, b"fixture\n").unwrap();
+    let output = run(&log, &events, &state, "");
+    assert_eq!(output.status.code(), Some(2));
+    assert!(!events.exists());
+    assert!(!state.exists());
+}
+
+#[test]
+fn stale_checkpoint_writer_cannot_move_a_source_backward() {
+    let dir = private_dir();
+    let state = dir.path().join("state.sqlite3");
+    let source = "local-app";
+    let path = "/private/local-app.log";
+    let initial = Cursor {
+        file_instance_id: "fixture-instance".into(),
+        next_offset: 0,
+    };
+    let advanced = Cursor {
+        file_instance_id: "fixture-instance".into(),
+        next_offset: 9,
+    };
+    let mut first = CheckpointStore::open(&state).unwrap();
+    let mut second = CheckpointStore::open(&state).unwrap();
+    first.save(source, path, None, &initial).unwrap();
+    let stale = second.load(source, path).unwrap().unwrap();
+    first.save(source, path, Some(&initial), &advanced).unwrap();
+    assert!(second.save(source, path, Some(&stale), &stale).is_err());
+    assert_eq!(second.load(source, path).unwrap().unwrap(), advanced);
+}
+
+#[test]
+fn incomplete_empty_checkpoint_recovers_without_adopting_a_foreign_database() {
+    let dir = private_dir();
+    let empty = dir.path().join("empty.sqlite3");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&empty)
+            .unwrap();
+    }
+    #[cfg(not(unix))]
+    fs::write(&empty, []).unwrap();
+    let recovered = CheckpointStore::open(&empty).unwrap();
+    assert!(
+        recovered
+            .load("source", "/private/source.log")
+            .unwrap()
+            .is_none()
+    );
+
+    let foreign = dir.path().join("foreign.sqlite3");
+    let db = rusqlite::Connection::open(&foreign).unwrap();
+    db.execute_batch("CREATE TABLE unrelated (id INTEGER PRIMARY KEY);")
+        .unwrap();
+    drop(db);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&foreign, fs::Permissions::from_mode(0o600)).unwrap();
+    }
+    let original = fs::read(&foreign).unwrap();
+    assert!(CheckpointStore::open(&foreign).is_err());
+    assert_eq!(fs::read(&foreign).unwrap(), original);
 }
