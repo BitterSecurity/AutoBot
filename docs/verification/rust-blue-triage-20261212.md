@@ -1,6 +1,6 @@
 # Rust Blue triage verification, 2026-12-12
 
-Source branch `feat/rust-blue-triage` starts from AutoBot `dc58dde8`. Python parity reference: proposed triage correction `78832b7` in [PR #25](https://github.com/BitterSecurity/AutoBot/pull/25), with Decepticon Core checkout `75e3f1dd`.
+Source branch `feat/rust-blue-triage` starts from AutoBot `dc58dde8`; [PR #26](https://github.com/BitterSecurity/AutoBot/pull/26) remains a draft until Rust verification runs. Python parity reference: proposed triage correction `78832b7` in [PR #25](https://github.com/BitterSecurity/AutoBot/pull/25), with Decepticon Core checkout `75e3f1dd`.
 
 The fixture was captured by Python 3.13.7 with `uv run --no-project`, Pydantic 2.14.4, and `HeuristicTriage.assess(...).model_dump(mode="json")`. The three expected verdicts include a matched observation with source severity 4, a no-evidence review with severity 0, and a blank rule-name fallback. This capture is source data for the Rust test, not proof that Rust passes.
 
