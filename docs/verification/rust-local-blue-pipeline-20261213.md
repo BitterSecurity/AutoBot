@@ -1,6 +1,6 @@
 # Rust local Blue pipeline verification
 
-Base AutoBot main `dc58dde83372f3223a734e5d39605e09ceff81ef`; local integration branch `feat/rust-local-blue-pipeline` stages the separate #23, #27 and #28 changes. No dependency PR or public main was merged by this task.
+At the original measurement, AutoBot main was `dc58dde83372f3223a734e5d39605e09ceff81ef`; the local integration branch staged separate #23, #27 and #28 changes before they merged. During later merge preparation, those dependencies reached main `1944eea737e8a6ceddecae590e25515f0e9259be`. The updated candidate's diff against that main contains only the seven #29 files, and its focused Linux tests passed 4/4 again.
 
 | Gate | Result | Scope |
 | --- | --- | --- |
