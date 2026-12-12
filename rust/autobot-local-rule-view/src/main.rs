@@ -9,6 +9,7 @@ const MAX_RULES: usize = 128;
 const MAX_PAGE: usize = 50;
 const MAX_CANDIDATES: usize = 100;
 const MAX_OUTPUT_BYTES: usize = 256 * 1024;
+const UNUSED_RULE_DETECTION_TIME: f64 = 0.0;
 
 struct Args {
     db: PathBuf,
@@ -143,9 +144,7 @@ fn run(args: Args) -> Result<Vec<u8>, Box<dyn Error>> {
         let event_id = required_text(event, "event_id")?;
         let source = required_text(event, "source")?;
         let observed_at = required_text(event, "observed_at")?;
-        // RuleSet's fallback timestamp is synthetic. Discard its time fields and
-        // report only the original, unverified observation string.
-        for hit in rules.detect(event, 0.0) {
+        for hit in rules.detect(event, UNUSED_RULE_DETECTION_TIME) {
             if candidates.len() == MAX_CANDIDATES {
                 return Err(format!(
                     "page exceeds {MAX_CANDIDATES} candidate matches; use a smaller limit"

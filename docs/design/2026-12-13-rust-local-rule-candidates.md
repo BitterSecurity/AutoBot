@@ -6,7 +6,7 @@
 autobot-local-rule-view --db /private/profile/events.sqlite3 --rules /private/profile/rules.jsonl --after 0 --limit 20
 ```
 
-Both paths must be absolute and refer to existing regular files. The database reader retains its Unix private-parent and Windows leaf reparse-point checks. Rules may contain at most 1 MiB and 128 nonblank lines. Invalid UTF-8 or any malformed rule rejects the whole request. Page size is 1–50; candidate matches are capped at 100 and serialized output at 256 KiB. If either output cap is reached, the command exits nonzero without a partial JSON receipt. A caller can retry with a smaller page or rule set. It writes errors only to stderr.
+Both paths must be absolute and refer to existing regular files. The database reader retains its Unix private-parent and Windows leaf reparse-point checks. Rules may contain at most 1 MiB and 128 nonblank lines. Invalid UTF-8 or any malformed rule rejects the whole request. Page size is 1–50; candidate matches are capped at 100 and serialized output at 256 KiB. If either output cap is exceeded, the command exits nonzero without a partial JSON receipt. A caller can retry with a smaller page or rule set. It writes errors only to stderr.
 
 The receipt has `schema_version: 1`, `status: "unverified_candidate_matches"`, `provenance: "source_supplied_unverified"`, `candidates`, `next_cursor`, and `has_more`. Each candidate names stored `event_seq`, `event_id`, `source`, the source-supplied `observed_at`, and rule `rule_id`, `title`, `level`, and `mitre`. A page with no matches still advances its event cursor. These are rule matches against local data, not incidents, confirmed threats, authenticated evidence, or trusted timestamps. Raw event bodies and matched text stay out of the receipt.
 
