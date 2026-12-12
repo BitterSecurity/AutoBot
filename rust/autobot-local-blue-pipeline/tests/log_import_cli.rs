@@ -145,11 +145,13 @@ fn source_binding_rejects_path_change_and_keeps_sources_separate() {
     fs::write(&first_log, b"one\n").unwrap();
     fs::write(&second_log, b"two\n").unwrap();
     success(run(&first_log, &events, &state, "source-a"));
+    let before_mismatch = fs::read(&events).unwrap();
     assert!(
         !run(&second_log, &events, &state, "source-a")
             .status
             .success()
     );
+    assert_eq!(fs::read(&events).unwrap(), before_mismatch);
     assert_eq!(count(&events), 1);
     success(run(&second_log, &events, &state, "source-b"));
     assert_eq!(count(&events), 2);
