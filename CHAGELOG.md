@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Proposed local Rust Blue pipeline (PR pending; depends on [#23](https://github.com/BitterSecurity/AutoBot/pull/23), [#27](https://github.com/BitterSecurity/AutoBot/pull/27), and [#28](https://github.com/BitterSecurity/AutoBot/pull/28)): combine bounded file reading, normalization and SQLite append in one caller-owned page operation. The next cursor is returned only after append; duplicate replay is reported without claiming a verified incident. No sensor service, agent, source authorization, Python parity or Manul integration is included.
+
 - Proposed local Rust event history ([#23](https://github.com/BitterSecurity/AutoBot/pull/23)): add an unreleased SQLite store for normalized AutoBot observations with deduplication, source-agnostic cursor queries, separate local receipt time, and preserved raw provenance. The draft version 1 database migrates to version 2 without inventing receipt times for old rows. The writer requires an observation timestamp and bounds IDs, payloads, and pages; this is stricter than the Python OpenSearch writer. No sensor, agent, Manul integration, or package release is included.
 
 - Proposed Rust local log normalization ([#27](https://github.com/BitterSecurity/AutoBot/pull/27)): adds a read-only event shape with deterministic file-instance identity, raw provenance, an explicit record-time or read-time label, and a one mebibyte serialized-event limit for the proposed local store. It does not start a sensor or establish Python receiver parity. No existing Python behavior changes.
