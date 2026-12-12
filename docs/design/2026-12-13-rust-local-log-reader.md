@@ -1,0 +1,9 @@
+# Rust local log reader contract
+
+Status: proposed independent AutoBot unit, 2026-12-13. Base: `dc58dde83372f3223a734e5d39605e09ceff81ef`.
+
+The Python `BlueCellTap.follow` polls paths and tracks offsets in one long-running object. A direct Rust port of that shape would own source authorization, file opening, scheduling, cursor persistence and line reads before the local service contract is ready. This unit instead accepts an already-open `File` and a caller-owned `Cursor`. The caller owns the path and any access grant. The crate owns only the bounded read and the identity check on the handle. It never treats a pathname or log body as an authenticated source.
+
+`begin` obtains a file instance ID. On Unix it uses the open handle's device and inode. On Windows it uses volume serial, file index and creation time from `GetFileInformationByHandle`; an unavailable identity returns an error. `read_page` rejects a cursor from a different file and a cursor beyond the current file length. It reads up to the length observed at the start of the call, at most 128 complete UTF-8 lines, one mebibyte per line and two mebibytes of raw page bytes. Each line carries its starting byte offset. It strips a line's `\n` and optional preceding `\r` for text, while `Page.next` advances by the original byte length. A final line without `\n` is held at the old cursor and flagged as incomplete. It does not automatically reset after replacement or truncation.
+
+The cursor is serializable for a later caller-owned profile store. File IDs can be reused by an operating system after deletion, and an in-place rewrite of equal length between reads may not be detectable from the handle metadata. A sensor must preserve its own source registration and handle lifecycle; this crate does not establish that a file's content or its claimed source is trustworthy. Python parity, a running collector, normalization, persistence, incident detection and Manul integration are later gates.
