@@ -1,0 +1,11 @@
+# Rust local telemetry normalizer
+
+Status: proposed independent Rust unit, 2026-12-13. AutoBot baseline `dc58dde83372f3223a734e5d39605e09ceff81ef`.
+
+AutoBot's Python example receiver normalizes proxy and target log records in `examples/local-sensor/blue_receiver.py`. The proposed Rust event store in PR #23 accepts a JSON event with `event_id`, `event_type`, `source` and timezone-aware `observed_at`, but it does not know who collected the event. Manul's local desktop Security design needs a Rust-owned defensive observation path before it can display sensor activity.
+
+Two shapes were considered. A generic JSON-in/JSON-out port would retain the Python receiver's branching and allow provenance fields to be omitted at call sites. A typed `LocalLogLine` and pure normalizer make file identity, offset and read time explicit and leave file access with a future collector. The typed shape was selected. It covers one log line and does not port proxy traffic, storage, monitoring, triage, the agent or a service.
+
+The returned `LocalLogEvent` is serializable for the proposed Rust store. Its ID is a SHA-256 digest of length-framed source ID, file instance ID, byte offset and raw bytes. File instance separates a rotated file at the same path and offset; the caller must provide that stable identity. The display path is a label. Source ID and correlation fields are claims and remain unverified. A valid timezone-bearing record timestamp becomes `observed_at`; otherwise the caller's read time is used with an explicit origin. This prevents a malformed record from silently becoming a timestamped event with an unexplained clock.
+
+Acceptance for this unit is deterministic replay and rotation identity, preserved raw bytes, explicit time fallback, bounded input and serialized event size, and Rust test/Clippy results. The serialized size check matches the proposed event store's one mebibyte record limit; retaining the raw line and a display message can otherwise double a large input. Acceptance for a shipped sensor remains open: real file ownership, cursor persistence, private storage, Windows ACLs, event rule replay and native packaging. This unit cannot justify a "sensor connected" or "incident verified" badge in Manul.

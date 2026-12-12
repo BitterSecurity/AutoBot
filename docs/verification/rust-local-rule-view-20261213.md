@@ -1,6 +1,6 @@
 # Local rule candidate view verification, 2026-12-13
 
-Source base was fetched AutoBot `origin/main` `dc58dde83372f3223a734e5d39605e09ceff81ef`, with proposed Rust Blue #22 and local event reader #30/#23 merged into this isolated task branch for integration testing. Those dependencies were not asserted as published or merged on GitHub.
+This task branch started from fetched AutoBot `origin/main` `dc58dde83372f3223a734e5d39605e09ceff81ef` and locally integrated Rust Blue #22 and local event reader #30/#23 for testing. It now includes public `main` `aa36d01b5b614e5fded8395d90ff98f08444751b`, where those dependencies and one-shot log import #31 are merged. The rule candidate view #32 remains proposed; no package release is claimed.
 
 Linux commands from the task worktree:
 

@@ -1,0 +1,15 @@
+[package]
+name = "autobot-local-log-reader"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Bounded read-only local log pages for defensive AutoBot telemetry"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+tempfile = "3.23"
