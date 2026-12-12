@@ -47,15 +47,13 @@ In the long term, it may integrate with Cybertron to enable collaborative offens
 
 ## Project Status
 
-AutoBot is currently in the planning stage.
+AutoBot is pre-release. This repository contains Python sensor and defensive agent prototypes; it is not a supported installed product, and no release timeline is announced.
 
-No functional implementation or release timeline has been announced.
-
-Architecture, supported integrations, and development milestones will be shared as the project evolves.
+The proposed [Rust triage crate](docs/design/2026-12-12-rust-blue-triage.md) carries only read-only observation verdicts. It does not run a sensor or agent, verify an issue, or execute a response. Its parity gate must pass before a desktop client can use it.
 
 ## License
 
-To be determined.
+The repository code is licensed under [Apache License 2.0](LICENSE).
 
 ---
 
