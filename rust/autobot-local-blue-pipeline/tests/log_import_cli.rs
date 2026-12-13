@@ -53,10 +53,18 @@ impl FollowProcess {
             let child = self.0.as_mut().unwrap();
             if let Some(status) = child.try_wait().unwrap() {
                 let mut stderr = String::new();
-                child.stderr.as_mut().unwrap().read_to_string(&mut stderr).unwrap();
+                child
+                    .stderr
+                    .as_mut()
+                    .unwrap()
+                    .read_to_string(&mut stderr)
+                    .unwrap();
                 panic!("follower exited before {wanted} events: {status}: {stderr}");
             }
-            assert!(Instant::now() < deadline, "follower did not reach {wanted} events");
+            assert!(
+                Instant::now() < deadline,
+                "follower did not reach {wanted} events"
+            );
             thread::sleep(Duration::from_millis(20));
         }
     }
@@ -64,6 +72,20 @@ impl FollowProcess {
     fn stop(mut self) -> Output {
         let mut child = self.0.take().unwrap();
         child.stdin.take().unwrap().write_all(b"stop\n").unwrap();
+        Self::finish(child)
+    }
+
+    fn wait_for_exit(mut self) -> Output {
+        Self::finish(self.0.take().unwrap())
+    }
+
+    fn close_input(mut self) -> Output {
+        let mut child = self.0.take().unwrap();
+        child.stdin.take();
+        Self::finish(child)
+    }
+
+    fn finish(mut child: Child) -> Output {
         let deadline = Instant::now() + Duration::from_secs(5);
         while child.try_wait().unwrap().is_none() {
             if Instant::now() >= deadline {
@@ -168,12 +190,123 @@ fn follow_reads_new_complete_lines_stops_and_resumes_from_checkpoint() {
         "{}",
         String::from_utf8_lossy(&stopped.stderr)
     );
+    let receipts: Vec<Value> = stopped
+        .stdout
+        .split(|byte| *byte == b'\n')
+        .filter(|line| !line.is_empty())
+        .map(|line| serde_json::from_slice(line).unwrap())
+        .collect();
+    assert_eq!(receipts.len(), 2, "one start and one stop receipt");
+    assert_eq!(receipts[0]["data"]["state"], "following");
+    assert_eq!(receipts[1]["data"]["state"], "stopped");
     assert_eq!(offset(&state, "fixture-app"), 16);
     assert_eq!(count(&events), 2);
 
     let resumed = success(run(&log, &events, &state, "fixture-app"));
     assert_eq!(resumed["data"]["observed"], 0);
     assert_eq!(count(&events), 2);
+}
+
+#[test]
+fn follow_stops_on_source_replacement_and_truncation() {
+    for replace in [true, false] {
+        let dir = private_dir();
+        let log = dir.path().join("local.log");
+        let events = dir.path().join("events.sqlite3");
+        let state = dir.path().join("state.sqlite3");
+        fs::write(&log, b"one\n").unwrap();
+        let mut follower = FollowProcess::start(&log, &events, &state);
+        follower.wait_for_count(&events, 1);
+        if replace {
+            fs::rename(&log, dir.path().join("previous.log")).unwrap();
+            fs::write(&log, b"two\n").unwrap();
+        } else {
+            fs::write(&log, b"x").unwrap();
+        }
+        let exited = follower.wait_for_exit();
+        assert!(!exited.status.success(), "replace={replace}");
+        assert_eq!(count(&events), 1);
+        assert_eq!(offset(&state, "fixture-app"), 4);
+    }
+}
+
+#[test]
+fn follow_rejects_invalid_intervals_before_database_creation() {
+    let dir = private_dir();
+    let log = dir.path().join("local.log");
+    let events = dir.path().join("events.sqlite3");
+    let state = dir.path().join("state.sqlite3");
+    fs::write(&log, b"one\n").unwrap();
+    for flags in [
+        vec!["--follow"],
+        vec!["--interval-ms", "100"],
+        vec!["--follow", "--interval-ms", "0"],
+        vec!["--follow", "--interval-ms", "99"],
+        vec!["--follow", "--interval-ms", "60001"],
+        vec!["--follow", "--interval-ms", "not-a-number"],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_autobot-local-log-import"))
+            .args(["--log", log.to_str().unwrap()])
+            .args(["--events-db", events.to_str().unwrap()])
+            .args(["--state-db", state.to_str().unwrap()])
+            .args(["--source-id", "fixture-app"])
+            .args(&flags)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{flags:?}");
+        assert!(!events.exists(), "{flags:?}");
+        assert!(!state.exists(), "{flags:?}");
+    }
+}
+
+#[test]
+fn follow_exits_cleanly_on_stdin_eof() {
+    let dir = private_dir();
+    let log = dir.path().join("local.log");
+    let events = dir.path().join("events.sqlite3");
+    let state = dir.path().join("state.sqlite3");
+    fs::write(&log, b"one\n").unwrap();
+    let mut follower = FollowProcess::start(&log, &events, &state);
+    follower.wait_for_count(&events, 1);
+    let output = follower.close_input();
+    assert!(output.status.success());
+    assert_eq!(count(&events), 1);
+    assert_eq!(offset(&state, "fixture-app"), 4);
+    assert_eq!(
+        output.stdout.iter().filter(|byte| **byte == b'\n').count(),
+        2
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn follow_rejects_fifo_without_blocking_or_creating_databases() {
+    let dir = private_dir();
+    let log = dir.path().join("fifo.log");
+    let events = dir.path().join("events.sqlite3");
+    let state = dir.path().join("state.sqlite3");
+    let created = Command::new("mkfifo").arg(&log).status().unwrap();
+    assert!(created.success());
+    let mut child = Command::new(env!("CARGO_BIN_EXE_autobot-local-log-import"))
+        .args(["--log", log.to_str().unwrap()])
+        .args(["--events-db", events.to_str().unwrap()])
+        .args(["--state-db", state.to_str().unwrap()])
+        .args(["--source-id", "fixture-app"])
+        .args(["--follow", "--interval-ms", "100"])
+        .spawn()
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while child.try_wait().unwrap().is_none() {
+        if Instant::now() >= deadline {
+            child.kill().unwrap();
+            child.wait().unwrap();
+            panic!("FIFO follow blocked during preflight");
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    assert!(!child.wait().unwrap().success());
+    assert!(!events.exists());
+    assert!(!state.exists());
 }
 
 #[test]
