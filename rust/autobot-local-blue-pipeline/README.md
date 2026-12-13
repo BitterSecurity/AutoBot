@@ -30,3 +30,11 @@ and [local measurements](../../docs/verification/rust-local-blue-pipeline-202612
 The command's [design](../../docs/design/2026-12-13-rust-local-log-import-cli.md)
 and [verification](../../docs/verification/rust-local-log-import-cli-20261213.md)
 record its separate checkpoint contract.
+
+The `incident_journal` module adds a separate SQLite record for bounded rule
+candidates and an explicit dismissal or provisional incident decision. It
+stores no raw log or model response, never opens an incident from a rule match
+alone, and has no CLI or running monitor. Its caller must verify the event
+database identity, source grant, rule revision and evidence digest. See the
+[design](../../docs/design/2026-12-13-rust-local-incident-journal.md) and
+[verification](../../docs/verification/rust-local-incident-journal-20261213.md).
