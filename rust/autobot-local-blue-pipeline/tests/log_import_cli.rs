@@ -2,7 +2,89 @@ use autobot_local_blue_pipeline::checkpoint::CheckpointStore;
 use autobot_local_events::LocalEventStore;
 use autobot_local_log_reader::Cursor;
 use serde_json::Value;
-use std::{fs, io::Write, path::Path, process::Command};
+use std::{
+    fs,
+    io::{Read, Write},
+    path::Path,
+    process::{Child, Command, Output, Stdio},
+    thread,
+    time::{Duration, Instant},
+};
+
+struct FollowProcess(Option<Child>);
+
+impl FollowProcess {
+    fn start(log: &Path, events: &Path, state: &Path) -> Self {
+        let child = Command::new(env!("CARGO_BIN_EXE_autobot-local-log-import"))
+            .arg("--log")
+            .arg(log)
+            .arg("--events-db")
+            .arg(events)
+            .arg("--state-db")
+            .arg(state)
+            .arg("--source-id")
+            .arg("fixture-app")
+            .arg("--limit")
+            .arg("16")
+            .arg("--follow")
+            .arg("--interval-ms")
+            .arg("100")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        Self(Some(child))
+    }
+
+    fn wait_for_count(&mut self, events: &Path, wanted: i64) {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            if events.exists() {
+                let current = rusqlite::Connection::open_with_flags(
+                    events,
+                    rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+                )
+                .and_then(|db| db.query_row("SELECT COUNT(*) FROM events", [], |row| row.get(0)));
+                if current == Ok(wanted) {
+                    return;
+                }
+            }
+            let child = self.0.as_mut().unwrap();
+            if let Some(status) = child.try_wait().unwrap() {
+                let mut stderr = String::new();
+                child.stderr.as_mut().unwrap().read_to_string(&mut stderr).unwrap();
+                panic!("follower exited before {wanted} events: {status}: {stderr}");
+            }
+            assert!(Instant::now() < deadline, "follower did not reach {wanted} events");
+            thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    fn stop(mut self) -> Output {
+        let mut child = self.0.take().unwrap();
+        child.stdin.take().unwrap().write_all(b"stop\n").unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while child.try_wait().unwrap().is_none() {
+            if Instant::now() >= deadline {
+                child.kill().unwrap();
+                child.wait().unwrap();
+                panic!("follower did not stop after stop command");
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        child.wait_with_output().unwrap()
+    }
+}
+
+impl Drop for FollowProcess {
+    fn drop(&mut self) {
+        if let Some(child) = &mut self.0 {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
 
 fn private_dir() -> tempfile::TempDir {
     #[cfg(unix)]
@@ -60,6 +142,38 @@ fn offset(state: &Path, source: &str) -> i64 {
             |row| row.get(0),
         )
         .unwrap()
+}
+
+#[test]
+fn follow_reads_new_complete_lines_stops_and_resumes_from_checkpoint() {
+    let dir = private_dir();
+    let log = dir.path().join("local.log");
+    let events = dir.path().join("events.sqlite3");
+    let state = dir.path().join("state.sqlite3");
+    fs::write(&log, b"one\npartial").unwrap();
+
+    let mut follower = FollowProcess::start(&log, &events, &state);
+    follower.wait_for_count(&events, 1);
+    assert_eq!(offset(&state, "fixture-app"), 4);
+    fs::OpenOptions::new()
+        .append(true)
+        .open(&log)
+        .unwrap()
+        .write_all(b"-two\n")
+        .unwrap();
+    follower.wait_for_count(&events, 2);
+    let stopped = follower.stop();
+    assert!(
+        stopped.status.success(),
+        "{}",
+        String::from_utf8_lossy(&stopped.stderr)
+    );
+    assert_eq!(offset(&state, "fixture-app"), 16);
+    assert_eq!(count(&events), 2);
+
+    let resumed = success(run(&log, &events, &state, "fixture-app"));
+    assert_eq!(resumed["data"]["observed"], 0);
+    assert_eq!(count(&events), 2);
 }
 
 #[test]
