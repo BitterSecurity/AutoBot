@@ -8,7 +8,7 @@ in a separate task worktree. This change reads only local defensive history.
 The actual SQLite CLI regression
 `search_reads_exact_matches_newest_first_from_existing_sqlite` was committed
 before production code as `0933f376148701ad62b9f5ecb240e2ff0946bd0c`.
-It writes three events and asks the real CLI for exact request ID matches,
+It writes four events and asks the real CLI for exact request ID matches,
 newest-first pagination, and unchanged unverified provenance and raw text.
 The first focused run used
 `bash /home/catow/.local/bin/with-build-slot --focused cargo test --locked
@@ -39,7 +39,31 @@ fixture. The tests do not claim concurrent WAL sidecar immutability.
 `cargo fmt --all -- --check` and `git diff --check` passed. C: had about
 15 GiB free after these Linux gates, above the 5 GiB floor.
 
-Pending: native Windows tests against the same source, executable hash and
-target path. No source authorization, Python sensor receiver sequence,
-installed profile ACL, agent, model, network sensor or package release is
-claimed.
+## Windows native gate
+
+The source-only Windows stage matched the worktree SHA-256 for `Cargo.toml`
+(`01b1a026...`), `Cargo.lock` (`7d174122...`), `src/lib.rs` (`2bb82107...`),
+the CLI (`6c22dd61...`) and its integration test (`76671a82...`). Native
+Windows x64 Rust 1.100.1 used the shared target
+`C:\Users\catow\AppData\Local\AutoBot\build`. `cargo test --locked --all-targets`
+passed 7 library and 6 real CLI tests. The eighth Linux library test is Unix
+specific. Clippy `--all-targets -- -D warnings` and the CLI build exited 0.
+
+The built CLI is 2,314,240 bytes with SHA-256
+`43fa3aed8c5488847fac06a73ddb16ad4e209879bde114b70882bb291c148716`.
+A matching copy is retained at
+`C:\Users\catow\AppData\Local\AutoBot\verified\autobot-local-events-43fa3aed.exe`.
+C: free space was 16,013,905,920 bytes before and 15,997,087,744 bytes
+afterward, above the 5 GiB floor. The disposable source stage was removed.
+The superseded `autobot-local-events-read-cli.exe` copy was removed after its
+recorded hash and inactive process state were checked; its prior verification
+record remains in the repo.
+
+## Review and limits
+
+Independent read-only review returned `PASS+NOTES` with no new blocking
+finding and zero comments or lint suppressions to remove. The existing
+reader's path preflight/open race and concurrent WAL sidecar behavior remain
+outside this exact-search unit. No source authorization, Python sensor
+receiver sequence, installed profile ACL, agent, model, network sensor or
+package release is claimed.
