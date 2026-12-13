@@ -59,6 +59,27 @@ The superseded `autobot-local-events-read-cli.exe` copy was removed after its
 recorded hash and inactive process state were checked; its prior verification
 record remains in the repo.
 
+## Integration with the local follower and rule view
+
+The branch includes AutoBot #33 head `4f84ed4a` after merged #32 main
+`0119125b`. The merge changed only `CHAGELOG.md` by hand. It keeps #34 and
+#33 proposed, and records #32 and #31 as merged. There is one entry for each
+PR. The #34 diff against #33 contains seven #34-owned files: the change
+history, design, verification, README, library, CLI, and CLI tests.
+
+The `rust/autobot-local-events` subtree matches the reviewed #34 head
+`2fecd91c`. The follower source and tests match #33 head `4f84ed4a`, and the
+rule-view source and tests match merged #32 main `0119125b`. `git diff
+--cached --quiet` returned 0 for each comparison before the merge commit.
+At the combined tree, `cargo test --locked --manifest-path
+rust/autobot-local-events/Cargo.toml` passed 8 library and 6 real CLI tests
+through the shared build slot. `cargo fmt --all --manifest-path
+rust/autobot-local-events/Cargo.toml -- --check` and `git diff --check`
+passed. The prior native Windows checks apply to byte-identical #34 source;
+the combined branch has no new Windows package result.
+`cargo clippy --locked --manifest-path rust/autobot-local-events/Cargo.toml
+--all-targets -- -D warnings` also passed at the combined tree.
+
 ## Review and limits
 
 Independent read-only review returned `PASS+NOTES` with no new blocking
