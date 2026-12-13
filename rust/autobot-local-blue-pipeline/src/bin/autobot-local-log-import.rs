@@ -9,7 +9,7 @@ use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
 use std::{
     env,
-    fs::{self, File, OpenOptions},
+    fs::{self, File},
     io::{self, BufReader, Read},
     path::PathBuf,
     process::ExitCode,
@@ -186,7 +186,7 @@ fn run(options: &Options) -> Result<Value, Box<dyn std::error::Error>> {
     #[cfg(unix)]
     let mut file = if matches!(options.mode, Mode::Follow { .. }) {
         use std::os::unix::fs::OpenOptionsExt;
-        OpenOptions::new()
+        fs::OpenOptions::new()
             .read(true)
             .custom_flags(libc::O_NONBLOCK)
             .open(&canonical)?

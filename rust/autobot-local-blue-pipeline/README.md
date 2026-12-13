@@ -34,10 +34,10 @@ record its separate checkpoint contract.
 To follow the same explicitly selected local file, opt in with `--follow
 --interval-ms 1000` and keep standard input open. Send `stop` followed by a
 newline, or close standard input, to stop after the current bounded page.
-Each poll reads at most the configured 1–128 complete lines; even with a
-backlog, it waits for the next interval. The interval must be 100–60,000 ms.
+Each poll reads at most the configured 1 to 128 complete lines; even with a
+backlog, it waits for the next interval. The interval must be 100 to 60,000 ms.
 Follow mode requires a regular file; Unix opens it without blocking on a
-last-moment FIFO replacement, and Windows accepts canonical local disk paths.
+last-moment FIFO replacement, and Windows accepts canonical drive-letter paths.
 Follow mode prints a start receipt and a final stop receipt, with no log body or
 path on standard output. The separate read-only `autobot-local-events status`
 command reports live event counts. A replaced or truncated source, replaced

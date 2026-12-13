@@ -11,10 +11,10 @@ output plumbing to a path that already has the required file and checkpoint
 checks. This change keeps one importer and adds an opt-in `Follow` mode. The
 default `Once` mode and its JSON response stay compatible.
 
-`Follow` takes a bounded 100–60,000 ms interval. It runs the existing import
+`Follow` takes a bounded 100 to 60,000 ms interval. It runs the existing import
 operation once, then waits for the interval or a `stop` line or EOF on standard
-input. One tick reads no more than the existing 1–128 complete-line page and
-waits even when more lines remain. Stop takes effect after an in-progress page
+input. One tick reads no more than the existing page of 1 to 128 complete
+lines and waits even when more lines remain. Stop takes effect after a page
 commits. Startup and clean stop print bounded JSON state receipts; live counts
 come from the existing read-only event CLI. This keeps the long-lived process
 from filling its output pipe with repeated empty polls or raw records.
