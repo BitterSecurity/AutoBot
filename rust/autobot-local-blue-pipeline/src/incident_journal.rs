@@ -421,6 +421,10 @@ impl IncidentJournal {
         if cursor != page.after && cursor != page.next_cursor {
             return Err(JournalError::Changed);
         }
+        if page.after == page.next_cursor {
+            transaction.commit()?;
+            return Ok(0);
+        }
         let replay = cursor == page.next_cursor && cursor != page.after;
         if replay {
             let (last_after, last_count): (i64, i64) = transaction.query_row(
@@ -811,6 +815,43 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    #[test]
+    fn no_progress_poll_preserves_the_previous_page_replay() {
+        let dir = private_dir();
+        let path = dir.path().join("incidents.sqlite3");
+        let first_page = page(candidate());
+        let no_progress = CandidatePage {
+            after: 7,
+            next_cursor: 7,
+            candidates: vec![],
+        };
+        let mut journal = IncidentJournal::open(&path, "event-store-1").unwrap();
+        assert_eq!(
+            journal.ingest_page("event-store-1", &first_page).unwrap(),
+            1
+        );
+        assert_eq!(
+            journal.ingest_page("event-store-1", &no_progress).unwrap(),
+            0
+        );
+        assert_eq!(
+            journal.ingest_page("event-store-1", &first_page).unwrap(),
+            0
+        );
+        drop(journal);
+
+        let mut reopened = IncidentJournal::open(&path, "event-store-1").unwrap();
+        assert_eq!(
+            reopened.ingest_page("event-store-1", &no_progress).unwrap(),
+            0
+        );
+        assert_eq!(
+            reopened.ingest_page("event-store-1", &first_page).unwrap(),
+            0
+        );
+        assert_eq!(reopened.cursor("event-store-1").unwrap(), 7);
     }
 
     #[test]
