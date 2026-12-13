@@ -28,7 +28,8 @@ keyed by `CandidateKey`. `ingest_page` takes at most 100 candidates in
 nondecreasing event sequence. An immediate transaction checks the bound
 event-store identity, inserts identical candidates once, and advances the
 cursor only after all rows are accepted. The last page's start and candidate
-count make an exact replay distinguishable from an omitted-candidate page.
+count reject an omitted-candidate replay; each supplied candidate is also
+compared with its stored fields.
 Different evidence for the same key, a changed binding, a stale page, and a
 competing decision fail without changing the journal. Replaying the same
 decision from the same actor returns its existing record. The read-only
