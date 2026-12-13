@@ -179,6 +179,24 @@ fn validate_local_path(path: &Path) -> Result<(), JournalError> {
     Ok(())
 }
 
+#[cfg(windows)]
+fn validate_parent_ancestors(parent: &Path) -> Result<(), JournalError> {
+    use std::os::windows::fs::MetadataExt;
+
+    for ancestor in parent.ancestors().skip(1) {
+        let metadata = fs::symlink_metadata(ancestor)?;
+        if !metadata.is_dir() || metadata.file_type().is_symlink() {
+            return Err(JournalError::Invalid("database parent must be a directory"));
+        }
+        if metadata.file_attributes() & 0x400 != 0 {
+            return Err(JournalError::Invalid(
+                "database parent must not be a reparse point",
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn prepare_file(path: &Path) -> Result<(), JournalError> {
     validate_local_path(path)?;
     let parent = path
@@ -219,6 +237,7 @@ fn prepare_file(path: &Path) -> Result<(), JournalError> {
                 "database parent must not be a reparse point",
             ));
         }
+        validate_parent_ancestors(parent)?;
         match fs::symlink_metadata(path) {
             Ok(metadata)
                 if metadata.is_file()
@@ -561,6 +580,7 @@ impl IncidentJournalReader {
                     "database must not be a reparse point",
                 ));
             }
+            validate_parent_ancestors(parent)?;
         }
         let connection = open_connection(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
         if version(&connection)? != SCHEMA_VERSION {
