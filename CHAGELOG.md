@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Proposed local Rust incident journal (PR pending): persist bounded rule candidates and an explicit dismissal or provisional incident decision in a separate profile-private SQLite journal bound to one caller-supplied event-store identity. Page replay preserves decisions and a changed binding fails closed. This does not authenticate the source, run a sensor or agent, verify an incident, or release a package. [Design](docs/design/2026-12-13-rust-local-incident-journal.md).
+- Proposed local Rust incident journal ([#36](https://github.com/BitterSecurity/AutoBot/pull/36)): persist bounded rule candidates and an explicit dismissal or provisional incident decision in a separate profile-private SQLite journal bound to one caller-supplied event-store identity. Page replay preserves decisions and a changed binding fails closed. This does not authenticate the source, run a sensor or agent, verify an incident, or release a package. [Design](docs/design/2026-12-13-rust-local-incident-journal.md).
 
 - Merged local Rust rule candidate view ([#32](https://github.com/BitterSecurity/AutoBot/pull/32)): add a bounded read-only CLI that evaluates explicit JSONL rules against existing local event history and returns paged, unverified candidate metadata. It does not claim incidents, source trust or Python parity, and does not start a sensor or response action. No package release is claimed.
 
