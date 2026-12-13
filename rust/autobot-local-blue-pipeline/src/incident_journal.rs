@@ -913,4 +913,41 @@ mod tests {
             ));
         }
     }
+
+    #[cfg(windows)]
+    #[test]
+    fn journal_rejects_a_reparse_ancestor_before_read_or_create() {
+        let dir = private_dir();
+        let real = dir.path().join("real");
+        let nested = real.join("nested");
+        fs::create_dir_all(&nested).unwrap();
+        let existing = nested.join("existing.sqlite3");
+        drop(IncidentJournal::open(&existing, "event-store-1").unwrap());
+
+        let junction = dir.path().join("junction");
+        let output = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(&junction)
+            .arg(&real)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "junction fixture could not be created"
+        );
+
+        let via_junction = junction.join("nested");
+        let existing_alias = via_junction.join("existing.sqlite3");
+        assert!(matches!(
+            IncidentJournalReader::open_existing(&existing_alias, "event-store-1"),
+            Err(JournalError::Invalid(_))
+        ));
+
+        let new_alias = via_junction.join("new.sqlite3");
+        assert!(matches!(
+            IncidentJournal::open(&new_alias, "event-store-1"),
+            Err(JournalError::Invalid(_))
+        ));
+        assert!(!nested.join("new.sqlite3").exists());
+    }
 }
