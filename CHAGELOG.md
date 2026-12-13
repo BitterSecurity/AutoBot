@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Proposed local Rust agent port plan (PR pending): map the Python receiver, monitor, five read tools, model factory and middleware to the existing Rust crates, define local state ownership and verification gates, and keep agent parity and Windows packaging as future work. No runtime or package release is claimed. [Design](docs/design/2026-12-13-rust-agent-port-plan.md).
+- Proposed local Rust agent port plan ([#35](https://github.com/BitterSecurity/AutoBot/pull/35)): map the Python receiver, monitor, five read tools, model factory and middleware to the existing Rust crates, define local state ownership and verification gates, and keep agent parity and Windows packaging as future work. No runtime or package release is claimed. [Design](docs/design/2026-12-13-rust-agent-port-plan.md).
 
 - Merged local Rust rule candidate view ([#32](https://github.com/BitterSecurity/AutoBot/pull/32)): add a bounded read-only CLI that evaluates explicit JSONL rules against existing local event history and returns paged, unverified candidate metadata. It does not claim incidents, source trust or Python parity, and does not start a sensor or response action. No package release is claimed.
 
