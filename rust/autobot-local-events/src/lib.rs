@@ -68,6 +68,32 @@ pub struct EventPage {
     pub has_more: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SearchField {
+    Source,
+    RequestId,
+    TraceId,
+}
+
+impl SearchField {
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "source" => Some(Self::Source),
+            "request_id" => Some(Self::RequestId),
+            "trace_id" => Some(Self::TraceId),
+            _ => None,
+        }
+    }
+
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Source => "source",
+            Self::RequestId => "request_id",
+            Self::TraceId => "trace_id",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceInfo {
     pub source: String,
@@ -276,6 +302,26 @@ impl LocalEventReader {
 
     pub fn page(&self, after: i64, limit: usize) -> Result<EventPage, StoreError> {
         self.store.page(after, limit)
+    }
+
+    pub fn search(
+        &self,
+        field: SearchField,
+        value: &str,
+        limit: usize,
+        before: Option<i64>,
+    ) -> Result<EventPage, StoreError> {
+        if value.is_empty() || value.len() > 256 {
+            return Err(StoreError::Invalid(
+                "search value must be 1 to 256 bytes".into(),
+            ));
+        }
+        if !(1..=50).contains(&limit) {
+            return Err(StoreError::Invalid(
+                "search limit must be between 1 and 50".into(),
+            ));
+        }
+        self.store.search(field.as_str(), value, limit, before)
     }
 
     pub fn metrics(&self) -> Result<StoreMetrics, StoreError> {
