@@ -34,10 +34,14 @@ Different evidence for the same key, a changed binding, a stale page, and a
 competing decision fail without changing the journal. Replaying the same
 decision from the same actor returns its existing record. The read-only
 `IncidentJournalReader` opens an existing journal without migration or write
-methods. Unix requires a private parent and database mode; Windows accepts
-only a plain absolute drive path and rejects UNC, device and verbatim prefixes
-or a reparse-point file or parent. A mapped drive may still resolve remotely.
-Native Windows profile ACL verification remains an integration gate.
+methods. Unix requires a private parent and database mode. Windows accepts
+only a plain absolute drive path and rejects UNC, device and verbatim prefixes.
+The writer and reader reject a reparse-point file or any parent folder through
+the drive root. A native junction under a normal immediate parent reproduced
+the earlier bypass before this check was added. A mapped drive may still
+resolve remotely, and a same-user path replacement between inspection and the
+SQLite open remains possible. Native Windows profile ACL verification remains
+an integration gate; this module does not prove atomic path ownership.
 
 ## Next integration gates
 
