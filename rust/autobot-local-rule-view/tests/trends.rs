@@ -25,6 +25,18 @@ fn cli(db: &Path, extra: &[&str]) -> std::process::Output {
 }
 
 #[test]
+fn leap_second_before_exclusive_end_stays_in_final_bucket() {
+    let (_dir, db) = fixture(&[event("synthetic", "2026-01-01T02:59:59Z", json!(4))]);
+    let connection = rusqlite::Connection::open(&db).unwrap();
+    connection.execute("UPDATE events SET body = json_set(body, '$.observed_at', '2026-01-01T02:59:60Z')", []).unwrap();
+    drop(connection);
+    let output = cli(&db, &["--format", "json"]);
+    assert!(output.status.success());
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["buckets"][2]["events_by_severity"]["4"], 1);
+}
+
+#[test]
 fn chronological_boundaries_and_zero_buckets_are_private() {
     let (_dir, db) = fixture(&[
         event("secret-a", "2026-01-01T02:59:59.999Z", json!(4)),

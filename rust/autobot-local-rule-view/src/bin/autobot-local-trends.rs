@@ -106,7 +106,9 @@ fn run(args: &Args) -> Result<Trends, Box<dyn Error>> {
             continue;
         };
         if observed < args.start || observed >= args.end { continue; }
-        let index = (observed.signed_duration_since(args.start).num_seconds() / args.bucket_seconds) as usize;
+        // Chrono encodes a leap second as extra nanos within the preceding
+        // timestamp second. Keep it in that bucket, including at the window end.
+        let index = ((observed.timestamp() - args.start.timestamp()) / args.bucket_seconds) as usize;
         let bucket = &mut buckets[index];
         bucket.events += 1;
         *bucket.events_by_severity.get_mut(&severity).expect("validated severity") += 1;
