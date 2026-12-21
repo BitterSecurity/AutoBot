@@ -1,0 +1,33 @@
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      uv-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: cargo
+    directories:
+      - /rust/autobot-blue
+      - /rust/autobot-local-blue-pipeline
+      - /rust/autobot-local-events
+      - /rust/autobot-local-log-reader
+      - /rust/autobot-local-rule-view
+      - /rust/autobot-local-telemetry
+      - /rust/autobot-triage
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      cargo-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      github-actions-minor-patch:
+        update-types: [minor, patch]
