@@ -20,15 +20,17 @@ jobs:
       id-token: write
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          prune-cache: true
       - name: Stamp the package version from the tag
         run: |
           VERSION="${GITHUB_REF#refs/tags/v}"
           sed -i 's/^version = "0.0.0"/version = "'"$VERSION"'"/' packages/autobot/pyproject.toml
       - run: uv build --package bs-autobot
       - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
 
   github-release:
     name: GitHub Release
@@ -37,12 +39,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Extract release notes from the tag annotation
         run: |
           git tag -l --format='%(contents)' "${GITHUB_REF#refs/tags/}" > RELEASE_NOTES.md
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           body_path: RELEASE_NOTES.md
           draft: false
