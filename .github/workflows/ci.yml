@@ -6,6 +6,18 @@ on:
   pull_request:
 
 jobs:
+  local-reports:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo test --locked --test cli --test review --test trends
+        working-directory: rust/autobot-local-rule-view
+
   python:
     runs-on: ubuntu-latest
     steps:
