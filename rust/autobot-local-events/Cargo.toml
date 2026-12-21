@@ -7,7 +7,7 @@ description = "Local SQLite event history for defensive AutoBot observations"
 
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["std"] }
-rusqlite = { version = "0.37", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 serde_json = "1.0"
 
 [dev-dependencies]
