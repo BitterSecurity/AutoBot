@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Fixed AutoBot's per-run token budget (`TokenBudgetMiddleware`) so a reusable LangGraph thread no longer hits `AUTOBOT_BUDGET_TOKENS` permanently: usage is now summed over the current run's AI messages (after the most recent human turn) instead of every message in thread state. Persistent threads such as the monitor's watch thread previously stopped every later run with a budget note and a cancelled tool call. No package release is claimed.
+- Fixed AutoBot's per-run token budget ([PR #44](https://github.com/BitterSecurity/AutoBot/pull/44)): `TokenBudgetMiddleware` previously summed `usage_metadata` over every message in thread state, so reusable LangGraph threads (such as the monitor's watch thread) hit `AUTOBOT_BUDGET_TOKENS` permanently. Usage is now summed over the current run's AI messages (after the most recent human turn). No package release is claimed.
 
 - The offline review queue now offers `summary-html` and `summary-json` reports with per-page event, source severity and cluster counts. Aggregate reports omit event sequences and cursors. The full HTML view retains its private drill-down. Matches are not verified incidents.
 
