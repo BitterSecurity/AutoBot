@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed AutoBot's per-run token budget (`TokenBudgetMiddleware`) so a reusable LangGraph thread no longer hits `AUTOBOT_BUDGET_TOKENS` permanently: usage is now summed over the current run's AI messages (after the most recent human turn) instead of every message in thread state. Persistent threads such as the monitor's watch thread previously stopped every later run with a budget note and a cancelled tool call. No package release is claimed.
+
 - The offline review queue now offers `summary-html` and `summary-json` reports with per-page event, source severity and cluster counts. Aggregate reports omit event sequences and cursors. The full HTML view retains its private drill-down. Matches are not verified incidents.
 
 - Proposed local Rust rule candidate view ([#32](https://github.com/BitterSecurity/AutoBot/pull/32)): add a bounded read-only CLI that evaluates explicit JSONL rules against existing local event history and returns paged, unverified candidate metadata. It does not claim incidents, source trust or Python parity, and does not start a sensor or response action. No package release is claimed.
