@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Redesigned README ([#  - See `gh event listen --help` for other event types.](  - See `gh event listen --help` for other event types.)): one continuous linked page with phone versions. Reference sections are in labeled folds, and planned capabilities are marked as not shipped. No code changes.
+
 - The offline review queue now offers `summary-html` and `summary-json` reports with per-page event, source severity and cluster counts. Aggregate reports omit event sequences and cursors. The full HTML view retains its private drill-down. Matches are not verified incidents.
 
 - Proposed local Rust rule candidate view ([#32](https://github.com/BitterSecurity/AutoBot/pull/32)): add a bounded read-only CLI that evaluates explicit JSONL rules against existing local event history and returns paged, unverified candidate metadata. It does not claim incidents, source trust or Python parity, and does not start a sensor or response action. No package release is claimed.
