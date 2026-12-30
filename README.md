@@ -1,63 +1,30 @@
-# AutoBot
+<!-- One drawing in adjoining slices, made by art/projects.js in BitterSecurity/.github. Keep the tags touching: whitespace between slices shows up as gaps. -->
+<p align="center"
+><a href="docs/design"><picture><source media="(max-width: 760px)" srcset="assets/readme/autobot-hero-compact.webp"><img align="top" src="assets/readme/autobot-hero.webp" width="100%" alt="AutoBot by Bitter Security. Prototype. Blue team defense: an autonomous defense agent, designed as the counterpart to Decepticon."></picture></a
+><a href="docs/design"><picture><source media="(max-width: 760px)" srcset="assets/readme/autobot-nav-design-compact.webp"><img align="top" src="assets/readme/autobot-nav-design.webp" width="20%" alt="Design"></picture></a
+><a href="CHAGELOG.md"><picture><source media="(max-width: 760px)" srcset="assets/readme/autobot-nav-changes-compact.webp"><img align="top" src="assets/readme/autobot-nav-changes.webp" width="20%" alt="Changes"></picture></a
+><a href="https://github.com/BitterSecurity/Decepticon"><picture><source media="(max-width: 760px)" srcset="assets/readme/autobot-nav-decepticon-compact.webp"><img align="top" src="assets/readme/autobot-nav-decepticon.webp" width="20%" alt="Decepticon"></picture></a
+><a href="https://github.com/BitterSecurity/Cybertron"><picture><source media="(max-width: 760px)" srcset="assets/readme/autobot-nav-cybertron-compact.webp"><img align="top" src="assets/readme/autobot-nav-cybertron.webp" width="20%" alt="Cybertron"></picture></a
+><a href="https://discord.gg/TZUYsZgrRG"><picture><source media="(max-width: 760px)" srcset="assets/readme/autobot-nav-discord-compact.webp"><img align="top" src="assets/readme/autobot-nav-discord.webp" width="20%" alt="Discord"></picture></a
+><a href="#project-status"><picture><source media="(max-width: 760px)" srcset="assets/readme/autobot-about-compact.webp"><img align="top" src="assets/readme/autobot-about.webp" width="100%" alt="Detect. Defend. Respond. Evolve. AutoBot is pre-release: Python sensor and investigation prototypes and separate Rust units for matching rules and triage. It is not a supported product, and no release date is announced."></picture></a
+><a href="rust"><picture><source media="(max-width: 760px)" srcset="assets/readme/autobot-today-compact.webp"><img align="top" src="assets/readme/autobot-today.webp" width="100%" alt="What you can try"></picture></a
+><a href="rust/autobot-blue"><picture><source media="(max-width: 760px)" srcset="assets/readme/autobot-rules-compact.webp"><img align="top" src="assets/readme/autobot-rules.webp" width="50%" alt="Rule matching: a read-only Rust crate checks structured events against your rules and rejects malformed ones"></picture></a
+><a href="rust/autobot-local-rule-view"><picture><source media="(max-width: 760px)" srcset="assets/readme/autobot-review-compact.webp"><img align="top" src="assets/readme/autobot-review.webp" width="50%" alt="Offline review: groups rule matches from a local event database into a queue, without changing the database"></picture></a
+><a href="rust/autobot-local-rule-view"><picture><source media="(max-width: 760px)" srcset="assets/readme/autobot-trends-compact.webp"><img align="top" src="assets/readme/autobot-trends.webp" width="50%" alt="Event trends: counts events over time by their source severity, in text, JSON or a script-free HTML page"></picture></a
+><a href="docs/design/2026-12-12-triage-disposition.md"><picture><source media="(max-width: 760px)" srcset="assets/readme/autobot-boundaries-compact.webp"><img align="top" src="assets/readme/autobot-boundaries.webp" width="50%" alt="Read-only by design: a match is an observation, never a confirmed incident. The review tools run no response."></picture></a
+><a href="#offline-review-queue"><picture><source media="(max-width: 760px)" srcset="assets/readme/autobot-start-compact.webp"><img align="top" src="assets/readme/autobot-start.webp" width="100%" alt="Review offline. The command can be copied from the text below."></picture></a
+><a href="#planned-capabilities"><picture><source media="(max-width: 760px)" srcset="assets/readme/autobot-planned-compact.webp"><img align="top" src="assets/readme/autobot-planned.webp" width="100%" alt="Planned, not shipped: threat intelligence, threat hunting, investigation, detection engineering, incident response, automation"></picture></a
+><a href="https://github.com/BitterSecurity/Decepticon"><picture><source media="(max-width: 760px)" srcset="assets/readme/autobot-decepticon-compact.webp"><img align="top" src="assets/readme/autobot-decepticon.webp" width="33.333%" alt="Decepticon, the red team agent AutoBot is designed to answer"></picture></a
+><a href="https://github.com/BitterSecurity/.github/blob/main/CONTRIBUTING.md"><picture><source media="(max-width: 760px)" srcset="assets/readme/autobot-contribute-compact.webp"><img align="top" src="assets/readme/autobot-contribute.webp" width="33.333%" alt="Contribute"></picture></a
+><a href="https://github.com/BitterSecurity/AutoBot/security/policy"><picture><source media="(max-width: 760px)" srcset="assets/readme/autobot-report-compact.webp"><img align="top" src="assets/readme/autobot-report.webp" width="33.333%" alt="Report a vulnerability"></picture></a
+><a href="LICENSE"><picture><source media="(max-width: 760px)" srcset="assets/readme/autobot-legal-compact.webp"><img align="top" src="assets/readme/autobot-legal.webp" width="100%" alt="Pre-release prototypes. Not a supported product. Apache-2.0."></picture></a
+></p>
 
-**Autonomous Defense Agent for Blue Team**
+## Project status
 
-> **Project Status: Pre-release prototypes**
+AutoBot is an open-source defensive security project by [BitterSecurity](https://github.com/BitterSecurity). AutoBot is pre-release. This repository contains Python sensor and investigation prototypes and independent Rust rule-matching and triage units. They are not a supported installed product, and no release timeline is announced.
 
-AutoBot is an open-source defensive security project by [BitterSecurity](https://github.com/BitterSecurity).
-
-Designed as the defensive counterpart to [Decepticon](https://github.com/BitterSecurity/Decepticon), AutoBot aims to become a personal AI assistant for cybersecurity professionals, supporting threat detection, security investigation, incident response, and defensive automation.
-
-## Vision
-
-**Detect. Defend. Respond. Evolve.**
-
-We envision a future where defensive security is intelligent, accessible, and autonomous.
-
-AutoBot aims to go beyond traditional conversational AI assistants by enabling AI agents to reason about security threats, interact with security tools, and assist with real-world defensive operations.
-
-Our goal is to make advanced defensive security capabilities accessible to individual researchers, security engineers, and organizations.
-
-## Planned Capabilities
-
-- **Personal AI Security Assistant** — A conversational AI companion for defensive cybersecurity tasks.
-- **Threat Intelligence** — Research vulnerabilities, indicators of compromise (IOCs), and emerging threats.
-- **Threat Hunting** — Investigate suspicious activity and identify potential attack patterns.
-- **Security Investigation** — Analyze security events, logs, alerts, and evidence.
-- **Detection Engineering** — Assist with developing and improving detection rules.
-- **Incident Response** — Support incident triage, investigation, and response workflows.
-- **Security Automation** — Integrate with security tools and automate repetitive security operations.
-- **Persistent Security Context** — Explore contextual memory for ongoing investigations and security workflows.
-
-These capabilities are planned and subject to change.
-
-## BitterSecurity Ecosystem
-
-**Three Projects. One Vision.**
-
-| Project | Domain | Description |
-|---|---|---|
-| [Decepticon](https://github.com/BitterSecurity/Decepticon) | Red Team | Autonomous Hacking Agent for Red Team |
-| **AutoBot** | Blue Team | Autonomous Defense Agent for Blue Team |
-| [Cybertron](https://github.com/BitterSecurity/Cybertron) | Unified Security Intelligence | Autonomous Security Intelligence for Humanity |
-
-AutoBot is envisioned as an independent defensive security agent.
-
-In the long term, it may integrate with Cybertron to enable collaborative offensive and defensive security operations alongside Decepticon.
-
-## Project Status
-
-AutoBot is pre-release. This repository contains Python sensor and investigation prototypes and independent Rust rule-matching and triage units. They are not a supported installed product, and no release timeline is announced.
-
-### Rust Blue sensor foundation
-
-The independent `rust/autobot-blue` crate is a read-only rule matcher under development. It loads a JSONL rule document, compiles literal and `re:` field patterns, and evaluates structured local events with `and`, `or`, `not` and parentheses. A matched rule is an observation, not an incident or verified finding. The crate does not run a monitor, agent, containment action or Decepticon process.
-
-The Rust loader rejects malformed rules instead of silently skipping them as the current Python loader can. Validate a rule file before using it in a local sensor. This crate is not yet an AutoBot release or a Manul integration.
-
-### Rust Blue triage projection
-
-The [Rust triage crate](docs/design/2026-12-12-rust-blue-triage.md) carries only read-only observation verdicts. It does not run a sensor or agent, verify an issue, or execute a response. Its parity gate must pass before a desktop client can use it.
+## Offline review queue
 
 The local offline review queue reads an existing local event database and a
 JSONL rules file without changing either. From `rust/autobot-local-rule-view`:
@@ -67,6 +34,12 @@ cargo run --locked --bin autobot-local-review -- \
   --db /private/autobot/events.sqlite3 --rules /absolute/path/rules.jsonl \
   --limit 20 --format text
 ```
+
+<details>
+<summary><b>Offline reviews, reports and trends</b></summary>
+<br>
+
+### Queue options
 
 Use `--format json` for machine-readable output, `--rule ID` to include only
 events matched by that rule, and `--after N` to resume from `next_cursor`.
@@ -166,10 +139,75 @@ collected or already evicted. Trends omit event identifiers, sequences, source
 labels and paths, but timestamps and small counts can still reveal activity.
 Review output before sharing.
 
+</details>
+
+<details>
+<summary><b>Rust crates</b></summary>
+<br>
+
+### Rust Blue sensor foundation
+
+The independent `rust/autobot-blue` crate is a read-only rule matcher under development. It loads a JSONL rule document, compiles literal and `re:` field patterns, and evaluates structured local events with `and`, `or`, `not` and parentheses. A matched rule is an observation, not an incident or verified finding. The crate does not run a monitor, agent, containment action or Decepticon process.
+
+The Rust loader rejects malformed rules instead of silently skipping them as the current Python loader can. Validate a rule file before using it in a local sensor. This crate is not yet an AutoBot release or a Manul integration.
+
+### Rust Blue triage projection
+
+The [Rust triage crate](docs/design/2026-12-12-rust-blue-triage.md) carries only read-only observation verdicts. It does not run a sensor or agent, verify an issue, or execute a response. Its parity gate must pass before a desktop client can use it.
+
+</details>
+
+<details open>
+<summary><b>Vision and planned capabilities</b></summary>
+<br>
+
+Designed as the defensive counterpart to [Decepticon](https://github.com/BitterSecurity/Decepticon), AutoBot aims to become a personal AI assistant for cybersecurity professionals, supporting threat detection, security investigation, incident response, and defensive automation.
+
+### Vision
+
+**Detect. Defend. Respond. Evolve.**
+
+We envision a future where defensive security is intelligent, accessible, and autonomous.
+
+AutoBot aims to go beyond traditional conversational AI assistants by enabling AI agents to reason about security threats, interact with security tools, and assist with real-world defensive operations.
+
+Our goal is to make advanced defensive security capabilities accessible to individual researchers, security engineers, and organizations.
+
+### Planned Capabilities
+
+- **Personal AI Security Assistant** — A conversational AI companion for defensive cybersecurity tasks.
+- **Threat Intelligence** — Research vulnerabilities, indicators of compromise (IOCs), and emerging threats.
+- **Threat Hunting** — Investigate suspicious activity and identify potential attack patterns.
+- **Security Investigation** — Analyze security events, logs, alerts, and evidence.
+- **Detection Engineering** — Assist with developing and improving detection rules.
+- **Incident Response** — Support incident triage, investigation, and response workflows.
+- **Security Automation** — Integrate with security tools and automate repetitive security operations.
+- **Persistent Security Context** — Explore contextual memory for ongoing investigations and security workflows.
+
+These capabilities are planned and subject to change.
+
+</details>
+
+<details>
+<summary><b>BitterSecurity ecosystem</b></summary>
+<br>
+
+### BitterSecurity Ecosystem
+
+**Three Projects. One Vision.**
+
+| Project | Domain | Description |
+|---|---|---|
+| [Decepticon](https://github.com/BitterSecurity/Decepticon) | Red Team | Autonomous Hacking Agent for Red Team |
+| **AutoBot** | Blue Team | Autonomous Defense Agent for Blue Team |
+| [Cybertron](https://github.com/BitterSecurity/Cybertron) | Unified Security Intelligence | Autonomous Security Intelligence for Humanity |
+
+AutoBot is envisioned as an independent defensive security agent.
+
+In the long term, it may integrate with Cybertron to enable collaborative offensive and defensive security operations alongside Decepticon.
+
+</details>
+
 ## License
 
 The repository is licensed under [Apache-2.0](LICENSE). No supported AutoBot package release is claimed by the source tree.
-
----
-
-**BitterSecurity — Autonomous Security Intelligence for Humanity.**
