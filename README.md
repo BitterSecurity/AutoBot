@@ -157,7 +157,7 @@ The [Rust triage crate](docs/design/2026-12-12-rust-blue-triage.md) carries only
 
 </details>
 
-<details>
+<details open>
 <summary><b>Vision and planned capabilities</b></summary>
 <br>
 
