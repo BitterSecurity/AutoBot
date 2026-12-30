@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Redesigned README ([#  - See `gh event listen --help` for other event types.](  - See `gh event listen --help` for other event types.)): one continuous linked page with phone versions. Reference sections are in labeled folds, and planned capabilities are marked as not shipped. No code changes.
+- Redesigned README ([#46](https://github.com/BitterSecurity/AutoBot/pull/46)): one continuous linked page with phone versions. Reference sections are in labeled folds, and planned capabilities are marked as not shipped. No code changes.
 
 - The offline review queue now offers `summary-html` and `summary-json` reports with per-page event, source severity and cluster counts. Aggregate reports omit event sequences and cursors. The full HTML view retains its private drill-down. Matches are not verified incidents.
 
